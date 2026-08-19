@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# InvoiceAgent
+invoice-agent-build-plan.md
+invoice_agent_langgraph_workflow.png
+invoice-agent-interview-guide.md

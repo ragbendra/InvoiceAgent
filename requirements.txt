@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+langgraph
+langgraph-checkpoint-mysql[pymysql]
+sqlalchemy
+pymysql
+redis
+pdfplumber
+google-genai
+pytest
+pytest-asyncio
+httpx
+python-multipart
+alembic
+pydantic-settings
