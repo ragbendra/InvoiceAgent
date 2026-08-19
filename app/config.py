@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
+    verify_infra_on_startup: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

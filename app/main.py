@@ -1,12 +1,51 @@
 """FastAPI application entry point."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from redis import Redis
+from sqlalchemy import create_engine, text
+
+from app.config import settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Optionally verify infrastructure dependencies when the app starts."""
+
+    database_engine = None
+    redis_client = None
+
+    if settings.verify_infra_on_startup:
+        database_engine = create_engine(settings.database_url, pool_pre_ping=True)
+        redis_client = Redis.from_url(settings.redis_url, decode_responses=True)
+
+        try:
+            with database_engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            redis_client.ping()
+        except Exception:
+            redis_client.close()
+            database_engine.dispose()
+            raise
+
+        app.state.database_engine = database_engine
+        app.state.redis_client = redis_client
+
+    try:
+        yield
+    finally:
+        if redis_client is not None:
+            redis_client.close()
+        if database_engine is not None:
+            database_engine.dispose()
 
 
 app = FastAPI(
     title="Invoice Extraction Agent",
     description="Structured invoice extraction with human review support.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 
