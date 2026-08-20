@@ -1,7 +1,7 @@
 fastapi
 uvicorn[standard]
 langgraph
-langgraph-checkpoint-mysql[pymysql]
+langgraph-checkpoint-mysql[pymysql,aiomysql]
 sqlalchemy
 pymysql
 redis
