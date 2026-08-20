@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,6 +8,8 @@ from redis import Redis
 from sqlalchemy import create_engine, text
 
 from app.config import settings
+from app.graph.build import GraphRuntime
+from app.routes import router as invoice_router
 
 
 @asynccontextmanager
@@ -15,6 +18,7 @@ async def lifespan(app: FastAPI):
 
     database_engine = None
     redis_client = None
+    graph_runtime = None
 
     if settings.verify_infra_on_startup:
         database_engine = create_engine(settings.database_url, pool_pre_ping=True)
@@ -24,6 +28,7 @@ async def lifespan(app: FastAPI):
             with database_engine.connect() as connection:
                 connection.execute(text("SELECT 1"))
             redis_client.ping()
+            graph_runtime = await GraphRuntime.create()
         except Exception:
             redis_client.close()
             database_engine.dispose()
@@ -31,10 +36,19 @@ async def lifespan(app: FastAPI):
 
         app.state.database_engine = database_engine
         app.state.redis_client = redis_client
+        app.state.graph_runtime = graph_runtime
+        app.state.graph_tasks = set()
 
     try:
         yield
     finally:
+        tasks = getattr(app.state, "graph_tasks", set())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        if graph_runtime is not None:
+            await graph_runtime.aclose()
         if redis_client is not None:
             redis_client.close()
         if database_engine is not None:
@@ -54,3 +68,6 @@ async def health_check() -> dict[str, str]:
     """Return a lightweight liveness response."""
 
     return {"status": "ok"}
+
+
+app.include_router(invoice_router)
