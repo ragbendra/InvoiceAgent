@@ -7,6 +7,7 @@ from typing import Any
 
 from langgraph.types import interrupt
 
+from app.cache import cache_persisted_invoice, compute_file_hash
 from app.confidence import CONFIDENCE_THRESHOLD, score_confidence
 from app.db.models import (
     ExtractionRun,
@@ -251,6 +252,12 @@ def persist_node(state: InvoiceGraphState) -> dict[str, Any]:
                 )
             )
             session.commit()
+
+        file_hash = state.get("file_hash")
+        if not file_hash and state.get("pdf_bytes"):
+            file_hash = compute_file_hash(state["pdf_bytes"])
+        if file_hash:
+            cache_persisted_invoice(file_hash, invoice_id)
     except Exception as exc:
         _record_run(invoice_id, "persist", started_at, False, str(exc))
         raise

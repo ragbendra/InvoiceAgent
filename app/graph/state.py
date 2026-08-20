@@ -9,6 +9,7 @@ class InvoiceGraphState(TypedDict, total=False):
     """Serializable state for one invoice workflow thread."""
 
     pdf_bytes: bytes
+    file_hash: str
     raw_text: str
     tables: list[list[list[str | None]]]
     extraction: InvoiceExtraction | None
