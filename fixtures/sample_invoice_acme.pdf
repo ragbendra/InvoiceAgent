@@ -1,0 +1,132 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1092 >>
+stream
+BT
+/F1 18 Tf
+1 0 0 1 72 720 Tm
+(ACME Office Supplies) Tj
+ET
+BT
+/F1 11 Tf
+1 0 0 1 72 690 Tm
+(Invoice) Tj
+ET
+BT
+/F1 10 Tf
+1 0 0 1 72 670 Tm
+(Invoice Number: INV-1001) Tj
+ET
+BT
+/F1 10 Tf
+1 0 0 1 72 655 Tm
+(Invoice Date: 2026-08-20) Tj
+ET
+BT
+/F1 10 Tf
+1 0 0 1 72 640 Tm
+(Currency: USD) Tj
+ET
+BT
+/F1 10 Tf
+1 0 0 1 390 670 Tm
+(Total Amount: 148.50) Tj
+ET
+0.5 w
+72 625 m 540 625 l S
+72 600 m 540 600 l S
+72 575 m 540 575 l S
+72 550 m 540 550 l S
+72 525 m 540 525 l S
+72 625 m 72 525 l S
+390 625 m 390 525 l S
+450 625 m 450 525 l S
+540 625 m 540 525 l S
+BT
+/F1 9 Tf
+1 0 0 1 80 608 Tm
+(Description) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 400 608 Tm
+(Qty) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 460 608 Tm
+(Total) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 80 583 Tm
+(Printer Paper) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 400 583 Tm
+(5) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 460 583 Tm
+(49.50) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 80 558 Tm
+(Ink Cartridge) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 400 558 Tm
+(2) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 460 558 Tm
+(99.00) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 80 533 Tm
+(Shipping) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 400 533 Tm
+(1) Tj
+ET
+BT
+/F1 9 Tf
+1 0 0 1 460 533 Tm
+(0.00) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1454
+%%EOF
+
