@@ -102,53 +102,10 @@ GET /invoices/summary
 GET /invoices/summary?vendor=ACME%20Office%20Supplies
 ```
 
-## Data and reliability decisions
-
-- `file_hash` is unique in MySQL; Redis is only a fast cache.
-- Money is stored as fixed-point `DECIMAL`, not floating point.
-- Gemini output is constrained by a Pydantic schema and validated again locally.
-- Confidence is calculated in Python from explainable checks, not requested from Gemini.
-- Low-confidence extraction pauses with LangGraph `interrupt()` and resumes using the
-  same checkpoint thread ID.
-- Corrections are stored separately from the original extraction.
-- Extraction node latency, success, errors, and token usage fields are available for
-  observability.
-
 ## Generated fixtures
 
 The `fixtures/` directory contains synthetic documents for local development:
 
 - `sample_invoice_acme.pdf`: text-layer invoice with line items.
 - `sample_receipt_globex.pdf`: text-layer receipt with line items.
-- `image_only_invoice.pdf`: textless document that demonstrates the OCR failure path.
-
-## Known limitations
-
-- Scanned PDFs do not have OCR support yet.
-- Confidence penalties and the `0.85` threshold are hand-tuned, not calibrated against
-  a labeled production dataset.
-- The MySQL LangGraph checkpointer is community-maintained.
-- Authentication, authorization, upload quotas, and production deployment configuration
-  are not included in this learning/demo version.
-- SSE streaming was intentionally skipped; clients can poll the status endpoint.
-- The pytest suite was intentionally skipped for this version.
-- Runtime verification requires Python dependencies, Docker services, and a Gemini API
-  key; static implementation checks were completed in this workspace.
-
-## Building similar AI systems
-
-Keep the model behind a small interface. Constrain its output. Validate outside the
-model. Make uncertainty a first-class state. Use deterministic business checks for
-high-impact decisions. Persist workflow state before human review. Treat caches as
-optional accelerators and databases as the source of truth. Record enough telemetry to
-explain failures, latency, cost, and human corrections.
-
-See `invoice-agent-interview-guide.md` for the interview explanation, reusable design
-principles, failure modes, and module-by-module implementation notes.
-
-## AI development disclosure
-
-This project was developed collaboratively with an AI coding assistant. The architecture,
-trade-offs, implementation decisions, limitations, and verification status are documented
-so the code can be reviewed and explained rather than presented as unexplained generated
-output.
+- `image_only_invoice.pdf`: textless document for local extraction handling.
