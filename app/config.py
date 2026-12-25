@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
     verify_infra_on_startup: bool = False
+    n8n_callback_url: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

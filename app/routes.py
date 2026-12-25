@@ -6,7 +6,7 @@ import logging
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Body, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile, status
 from langgraph.types import Command
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -21,6 +21,7 @@ from app.cache import (
 from app.db.models import ExtractionCorrection, Invoice, InvoiceStatus
 from app.db.session import SessionLocal
 from app.graph.build import GraphRuntime
+from app.notifications import notify_status
 from app.schemas import InvoiceExtraction
 
 
@@ -91,6 +92,7 @@ async def _run_graph(
         )
     except Exception as exc:
         _mark_graph_failed(invoice_id, exc)
+    await notify_status(invoice_id)
 
 
 @router.post("", response_model=InvoiceResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -251,6 +253,7 @@ async def get_invoice(invoice_id: int) -> InvoiceResponse:
 async def review_invoice(
     request: Request,
     invoice_id: int,
+    background_tasks: BackgroundTasks,
     corrected_fields: dict[str, Any] = Body(...),
 ) -> InvoiceResponse:
     """Resume a review checkpoint with corrected extraction fields."""
@@ -309,4 +312,5 @@ async def review_invoice(
         updated = _load_invoice(session, invoice_id)
         if updated is None:
             raise HTTPException(status_code=404, detail="invoice not found")
+        background_tasks.add_task(notify_status, invoice_id)
         return _serialize_invoice(updated)
