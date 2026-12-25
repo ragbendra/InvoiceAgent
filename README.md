@@ -19,7 +19,11 @@ A FastAPI service that turns text-based invoice and receipt PDFs into structured
 - Scanned or image-only PDFs (no OCR or vision input). They end as `extraction_failed`.
 - Image files such as JPG or PNG.
 - Authentication or multi-user access.
-- A web UI. Review is done through the API.
+- Editing approved invoices.
+
+## Web interface
+
+Open `http://localhost:8000` to upload, review, browse invoices and see spending.
 
 ## Architecture
 
@@ -98,6 +102,7 @@ app/
   main.py            app startup and shutdown
   routes.py          HTTP endpoints
   notifications.py   n8n status callback
+  static/            web interface (HTML, CSS, ES modules)
   pdf_extractor.py   text and table extraction
   llm_client.py      Gemini call and retry
   confidence.py      scoring rules
@@ -170,7 +175,7 @@ Add `-v` to also delete the database, cache and n8n data.
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | none | Gemini access |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model name |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Model name |
 | `DATABASE_URL` | `mysql+pymysql://invoice:invoice@mysql:3306/invoices` | MySQL connection |
 | `REDIS_URL` | `redis://redis:6379/0` | Redis connection |
 | `VERIFY_INFRA_ON_STARTUP` | `false` | Must be `true` to process invoices. Compose sets it |
@@ -260,15 +265,26 @@ Run once with real MySQL, Redis and n8n, with the Gemini call replaced by a stub
 
 ## Evaluation
 
-**Extraction accuracy has not been measured yet.** The repository includes a script that measures it against labelled PDFs:
+**Smoke test only:** both synthetic sample PDFs were extracted correctly with `gemini-3.5-flash-lite`.
+
+| Metric | Result |
+|---|---|
+| Documents extracted | 2/2 |
+| Field accuracy (exact match, 6 fields per document) | 12/12 |
+| Auto-approved | 2/2, none wrong |
+| Mean latency per document (text extraction and Gemini call) | 3.89 s |
+
+Two clean synthetic documents do not show how accurate the system is on real invoices.
+
+To reproduce, or to run it on your own labelled PDFs:
 
 ```powershell
 docker compose run --rm -v "${PWD}/eval:/app/eval" -v "${PWD}/fixtures:/app/fixtures" app python -m eval.evaluate
 ```
 
-It reports per-field exact-match accuracy, how many documents were auto-approved, how many of those were wrong, and mean latency. It calls the real Gemini API.
+The script calls the real Gemini API and uses the model set in `GEMINI_MODEL`.
 
-The included labels cover two synthetic PDFs, which is a smoke test and not a benchmark. For a meaningful figure, add at least 20 varied real-world layouts to `eval/labels.json` and report the sample size and model with the score.
+For a meaningful figure, add at least 20 varied real-world layouts to `eval/labels.json` and report the sample size and model with the score.
 
 Per-node latency from real runs is stored in the database:
 
@@ -292,14 +308,13 @@ All are synthetic.
 
 ## Known limitations
 
-- **An invalid correction blocks the review.** A value of the wrong type (for example text in `total_amount`) returns `500`, and the checkpoint replays it on later attempts. The invoice stays in `needs_review`.
 - **Jobs run in-process.** A restart leaves running invoices in `pending`.
 - **Failed invoices cannot be retried.** Uploading the same file returns the failed record.
 - **Summaries add amounts across currencies.**
 - **Dates** are parsed as `YYYY-MM-DD`, `MM/DD/YYYY` or `DD/MM/YYYY`. Ambiguous values are read month first, and other formats are stored empty.
 - **No authentication** on the API or webhooks, and Compose publishes the API, MySQL and Redis ports on all interfaces. Do not expose this to an untrusted network.
 - **Data leaves your machine.** Document text is sent to Google's Gemini API.
-- **No accuracy benchmark** has been run.
+- **No meaningful accuracy benchmark.** Only two synthetic documents have been evaluated.
 - **Low test coverage.** Routing, review and persistence have no automated tests.
 
 ## License
