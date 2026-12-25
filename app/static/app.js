@@ -38,6 +38,23 @@ async function health() {
   if ($("#pdf-file-input")) $("#sample-pdf-btn").disabled = !up;
 }
 
+/** Ask before an irreversible action. Resolves true only for the confirm button; Esc cancels. */
+function confirmApproval() {
+  const dialog = document.createElement("dialog");
+  dialog.className = "confirm-slip";
+  dialog.innerHTML = `<form method="dialog"><h2>Approve this invoice?</h2>
+    <p>It will be filed as approved. This cannot be undone.</p>
+    <div><button value="no" autofocus>Keep editing</button><button value="yes">Approve invoice</button></div></form>`;
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "yes");
+    };
+  });
+}
+
 async function review() {
   const slips = $$("#slip-stack button");
   const [pulled, plain] = [slips[0], slips[1]];
@@ -120,7 +137,7 @@ async function review() {
     body.line_items = lines().map(([description, q, p, t]) => ({ description, quantity: q ? Number(q) : null, unit_price: p ? Number(p) : null, line_total: t ? Number(t) : null }));
     const badDate = [body.invoice_date, body.due_date].some((d) => d && !/^\d{4}-\d{2}-\d{2}$/.test(d));
     if (!body.vendor_name || body.total_amount == null || badDate) return text("#approval-helper", "Vendor and total are required. Dates use YYYY-MM-DD.");
-    if (!confirm("Approve this invoice? Approval is final.")) return;
+    if ($(".confirm-slip") || !(await confirmApproval())) return;
     $("#approve-btn").disabled = true;
     try {
       stamp((await api(`/invoices/${invoice.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).status);
