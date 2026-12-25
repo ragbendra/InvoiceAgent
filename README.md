@@ -170,7 +170,7 @@ Add `-v` to also delete the database, cache and n8n data.
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | none | Gemini access |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model name |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model name |
 | `DATABASE_URL` | `mysql+pymysql://invoice:invoice@mysql:3306/invoices` | MySQL connection |
 | `REDIS_URL` | `redis://redis:6379/0` | Redis connection |
 | `VERIFY_INFRA_ON_STARTUP` | `false` | Must be `true` to process invoices. Compose sets it |
