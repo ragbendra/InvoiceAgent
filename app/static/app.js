@@ -291,6 +291,18 @@ async function spending() {
   await render();
 }
 
+// Line-item corrections are arrays of objects; show them as text, not "[object Object]".
+const readable = (stored) => {
+  let value = stored;
+  try {
+    value = JSON.parse(stored);
+  } catch {
+    // Not JSON: show the stored text as it is.
+  }
+  if (!Array.isArray(value)) return value ?? "empty";
+  return value.map((item) => `${item.description} (${money(item.line_total)})`).join(", ") || "none";
+};
+
 // The three record screens share one binder. Mock strings in the design are swapped for real data.
 async function record() {
   const [i, history] = await Promise.all([api(`/invoices/${id}`), api(`/invoices/${id}/history`)]);
@@ -340,7 +352,7 @@ async function record() {
     box.replaceChildren(cell("h3", panel === "corrections" ? "Correction history" : "Processing log", "text-lg font-semibold mb-2"),
       ...(list.length ? list : [["Nothing recorded yet", ""]]).map(([title, detail]) => { const d = cell("div", "", "py-2 border-b"); d.append(cell("p", title), cell("p", detail, "text-sm opacity-70")); return d; }));
   };
-  entries("corrections", history.corrections.map((c) => [`${c.field_name} · ${when(c.corrected_at)}`, `Original: ${c.original_value} → Corrected: ${c.corrected_value}`]));
+  entries("corrections", history.corrections.map((c) => [`${c.field_name} · ${when(c.corrected_at)}`, `Original: ${readable(c.original_value)} → Corrected: ${readable(c.corrected_value)}`]));
   entries("processing", history.runs.map((r) => [`${r.node_name} · ${(r.latency_ms / 1000).toFixed(2)}s · ${r.succeeded ? "Success" : "Failure"}`, r.error_message ?? "No errors"]));
   const [first, second] = $$("aside button");
   if (second) {

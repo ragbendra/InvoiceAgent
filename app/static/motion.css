@@ -24,3 +24,34 @@ body:not(.ready) #ledger-count-summary { visibility: hidden; }
 .confirm-slip button { border: 1px solid #9aa0a8; border-radius: 2px; padding: 8px 18px; }
 .confirm-slip button[value="yes"] { background: #2747d4; border-color: #2747d4; color: #fff; }
 @starting-style { .confirm-slip[open] { opacity: 0; transform: translateY(16px) scale(.96); } }
+
+/* Long values (hashes, filenames, vendor names) must wrap inside their card. */
+main :is(h2, h3, p, dd, td, code, a, [id^="slot-"], #tray-file-name, #sheet-source-line, #live-margin-text) {
+  overflow-wrap: anywhere;
+}
+main :is(article, aside, section, div, dl, label, span, p, td, dd) { min-width: 0; }
+main :is(td, dd, span:has(> code)) { word-break: break-word; }
+main table { max-width: 100%; }
+main section:has(table) { overflow-x: auto; }
+main :is(th, button, dt) { overflow-wrap: normal; word-break: normal; }
+main input { text-overflow: ellipsis; }
+@media (max-width: 1100px) {
+  main :is(article, section) { max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 600px) {
+  main { padding-inline: 10px !important; }
+  main :is(header, div, p, label):has(> button, > select, > span) { flex-wrap: wrap; }
+  main dl { grid-template-columns: minmax(0, 1fr) !important; }
+}
+/* Narrow slips and checklist rows stack instead of spilling. */
+main .slip-item :is(div, p) { flex-wrap: wrap; }
+main .slip-item span { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main li, main #in-tray-zone > div, main #tray-empty-view { flex-wrap: wrap; }
+  main #sample-pdf-btn { max-width: 100%; }
+}
+/* Phone width: stack the upload desk into one column. */
+@media (max-width: 600px) {
+  main div:has(> * > #in-tray-zone) { display: flex !important; flex-direction: column; }
+  main *:has(> #in-tray-zone) { width: 100% !important; }
+}
