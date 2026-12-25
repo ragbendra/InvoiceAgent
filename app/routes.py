@@ -6,6 +6,7 @@ import logging
 import uuid
 from typing import Any
 
+from pydantic import ValidationError
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile, status
 from langgraph.types import Command
 from sqlalchemy import func, select
@@ -18,7 +19,7 @@ from app.cache import (
     create_redis_client,
     find_invoice_id_by_hash,
 )
-from app.db.models import ExtractionCorrection, Invoice, InvoiceStatus
+from app.db.models import ExtractionCorrection, ExtractionRun, Invoice, InvoiceStatus
 from app.db.session import SessionLocal
 from app.graph.build import GraphRuntime
 from app.notifications import notify_status
@@ -289,6 +290,12 @@ async def review_invoice(
             detail=f"unknown corrected fields: {', '.join(sorted(unknown_fields))}",
         )
 
+    # Validate before resuming: a bad resume value is replayed from the checkpoint.
+    try:
+        InvoiceExtraction.model_validate({**original_values, **corrected_fields})
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"invalid corrections: {exc}") from exc
+
     await runtime.graph.ainvoke(
         Command(resume=corrected_fields),
         config=config,
@@ -314,3 +321,26 @@ async def review_invoice(
             raise HTTPException(status_code=404, detail="invoice not found")
         background_tasks.add_task(notify_status, invoice_id)
         return _serialize_invoice(updated)
+
+
+@router.get("/{invoice_id}/history")
+async def invoice_history(invoice_id: int) -> dict[str, list[dict[str, Any]]]:
+    """Return review corrections and pipeline runs for one invoice."""
+
+    with SessionLocal() as session:
+        if session.get(Invoice, invoice_id) is None:
+            raise HTTPException(status_code=404, detail="invoice not found")
+
+        def rows(model, *fields: str) -> list[dict[str, Any]]:
+            query = select(model).where(model.invoice_id == invoice_id).order_by(model.id)
+            return [{name: getattr(row, name) for name in fields} for row in session.scalars(query)]
+
+        return {
+            "corrections": rows(
+                ExtractionCorrection,
+                "field_name", "original_value", "corrected_value", "corrected_at",
+            ),
+            "runs": rows(
+                ExtractionRun, "node_name", "latency_ms", "succeeded", "error_message"
+            ),
+        }
