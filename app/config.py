@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "mysql+pymysql://invoice:invoice@mysql:3306/invoices"
     redis_url: str = "redis://redis:6379/0"
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     verify_infra_on_startup: bool = False
     n8n_callback_url: str | None = None
 
