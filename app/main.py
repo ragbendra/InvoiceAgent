@@ -2,8 +2,11 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from redis import Redis
 from sqlalchemy import create_engine, text
 
@@ -68,6 +71,17 @@ async def health_check() -> dict[str, str]:
     """Return a lightweight liveness response."""
 
     return {"status": "ok"}
+
+
+STATIC_DIR = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+async def frontend() -> FileResponse:
+    """Serve the single-page audit desk."""
+
+    return FileResponse(STATIC_DIR / "upload.html")
 
 
 app.include_router(invoice_router)

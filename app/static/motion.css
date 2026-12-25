@@ -1,0 +1,18 @@
+/* Additions to the Stitch design: navigation strip and interaction motion only. */
+html { scroll-behavior: smooth; }
+.desk-nav { display: flex; gap: 8px; padding: 8px 0; flex-wrap: wrap; }
+.desk-nav a { color: #fbfcf8; border: 1px solid #ffffff44; padding: 4px 14px; border-radius: 2px; }
+.desk-nav a.on { background: #fbfcf8; color: #14213d; }
+a, button, select, tbody tr, .slip-item { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, filter .25s, background-color .25s !important; }
+button:not(:disabled):hover, .desk-nav a:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 6px 14px #0004; }
+button:not(:disabled):active, .desk-nav a:active { transform: translateY(1px) scale(.97); box-shadow: 0 1px 3px #0004; }
+button.slip-item:hover { transform: translateX(10px); }
+tbody tr[data-id]:hover, .vendor-link:hover { cursor: pointer; box-shadow: inset 4px 0 #2747d4; }
+a:focus-visible, button:focus-visible { outline: 2px solid #f5d547; outline-offset: 2px; }
+button:disabled { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* The Stitch markup holds sample data: keep it hidden until real data is bound. */
+body:not(.ready) main > :not(header, .desk-nav),
+body:not(.ready) #desk-status-summary,
+body:not(.ready) #ledger-count-summary { visibility: hidden; }
+.error-note { color: #fbfcf8; padding: 24px 0; }

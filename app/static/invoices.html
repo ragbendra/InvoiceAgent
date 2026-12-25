@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Extraction Agent — Invoice ledger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'desk': '#1F4D3F',
+        'on-desk': '#FBFCF8',
+        'desk-muted': '#D6E2DC',
+        'paper': '#FBFCF8',
+        'paper-slip': '#F1F3EA',
+        'paper-rule': '#D3D8C9',
+        'ink': '#14213D',
+        'ink-muted': '#475569',
+        'carbon': '#2747D4',
+        'on-carbon': '#FBFCF8',
+        'stamp-red': '#D7263D',
+        'stamp-green': '#166534',
+        'highlighter': '#F5D547',
+        'on-highlighter': '#14213D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '4px',
+        'md': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+        'note-md': ['18px', { lineHeight: '1.3', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;family=Caveat:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+<link rel="stylesheet" href="/static/motion.css"></head>
+<body class="min-h-[1024px] bg-desk text-on-desk font-body antialiased selection:bg-highlighter selection:text-ink" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] max-w-[1280px] mx-auto px-xl py-lg flex flex-col gap-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal desk header (no SaaS top bar) -->
+    <header class="flex items-baseline justify-between border-b border-on-desk/20 pb-sm">
+      <div class="flex items-baseline gap-md">
+        <h1 class="font-headline text-headline-md text-on-desk tracking-tight" data-design-text-token="headline-md">Invoice Extraction Agent</h1>
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Invoice ledger</span>
+      </div>
+      <div class="flex items-center gap-md">
+        <span id="ledger-count-summary" class="font-body text-body-md text-desk-muted tabular-nums" data-design-text-token="body-md">8 entries recorded</span>
+        <button type="button" id="service-status-indicator" title="Click to toggle service status" class="inline-flex items-center gap-xs bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[1px_2px_6px_rgba(8,22,17,0.3)] hover:border-ink/40 focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors">
+          <span id="service-status-dot" class="w-2 h-2 rounded-full bg-stamp-green shrink-0" aria-hidden="true"></span>
+          <span id="service-status-label" class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Service online</span>
+        </button>
+      </div>
+    </header><nav class="desk-nav"><a href="/static/upload.html">Upload</a><a href="/static/review.html">Review <b id="queue-count"></b></a><a href="/static/invoices.html">Invoices</a><a href="/static/spending.html">Spending</a></nav>
+    
+
+    <!-- Ledger index tabs + vendor search -->
+    <section aria-label="Ledger filters" class="flex items-center justify-between gap-md pt-xs">
+      <div class="flex items-center gap-xs" role="tablist" aria-label="Filter by status">
+        <button type="button" data-filter="all" class="filter-tab bg-paper text-ink font-label text-label-md px-md py-xs rounded-t-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">All entries</span>
+        </button>
+        <button type="button" data-filter="Processing" class="filter-tab bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-t-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">Processing</span>
+        </button>
+        <button type="button" data-filter="Needs review" class="filter-tab bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-t-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">Needs review</span>
+        </button>
+        <button type="button" data-filter="Approved" class="filter-tab bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-t-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">Approved</span>
+        </button>
+        <button type="button" data-filter="Failed" class="filter-tab bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-t-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">Failed</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-sm bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[2px_4px_10px_rgba(8,22,17,0.3)]">
+        <label for="vendor-search" class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Exact vendor</label>
+        <input id="vendor-search" type="search" list="vendor-options" placeholder="Exact vendor name..." class="w-60 bg-transparent border-0 border-b border-ink/30 p-0 pb-xs font-body text-body-md text-ink placeholder:text-ink-muted focus:border-carbon focus:ring-0">
+        <datalist id="vendor-options">
+          <option value="Northwind Paper &amp; Freight"></option>
+          <option value="Harborline Logistics"></option>
+          <option value="Meridian Office Supply"></option>
+          <option value="Alder &amp; Sons Logistics"></option>
+          <option value="Redwood Printworks"></option>
+          <option value="Kestrel Print Co."></option>
+          <option value="Brampton Timber"></option>
+        </datalist>
+      </div>
+    </section>
+
+    <!-- Open Ledger Book (hardcover frame + bound paper spread) -->
+    <section aria-label="Open invoice ledger book" class="bg-ink p-sm rounded-sm shadow-[0_20px_42px_rgba(8,22,17,0.55)] relative">
+      <div class="bg-paper text-ink flex relative">
+        <!-- Bound ledger left margin with double red vertical accounting rule -->
+        <div class="w-10 shrink-0 border-r-2 border-stamp-red/40 flex flex-col items-center py-lg select-none" aria-hidden="true">
+          <div class="w-full border-r border-stamp-red/30 h-full"></div>
+        </div>
+
+        <!-- Main ruled ledger page -->
+        <div class="flex-1 px-lg py-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between border-b-2 border-ink/40 pb-sm">
+            <div>
+              <p class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">Folio 14 — Accounts payable</p>
+              <h2 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Extracted invoice register</h2>
+            </div>
+            <p class="font-note text-note-md text-ink" data-design-text-token="note-md">Click any Needs review row to pull onto the audit desk</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="border-b-2 border-ink/40 text-left">
+                  <th class="py-sm pr-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Filename</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Vendor</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice #</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Date</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Uploaded</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted text-right" data-design-text-token="label-md">Total</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Currency</th>
+                  <th class="py-sm px-sm font-label text-label-md text-ink-muted text-right" data-design-text-token="label-md">Confidence</th>
+                  <th class="py-sm pl-sm pr-xs font-label text-label-md text-ink-muted text-right" data-design-text-token="label-md">Status stamp</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body" class="divide-y divide-paper-rule">
+                <!-- Row 1: Needs review -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Needs review" data-vendor="northwind paper &amp; freight">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">northwind_dec_2026.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Northwind Paper &amp; Freight</td>
+                  <td class="py-md px-sm">
+                    <span class="bg-highlighter border-b-2 border-stamp-red px-xs py-xs rounded-xs font-label text-label-md text-ink" data-design-text-token="label-md">Missing</span>
+                  </td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-10</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-24 09:14</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">148.50</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">USD</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-red tabular-nums" data-design-text-token="body-md">0.72</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block -rotate-2 border-2 border-stamp-red text-stamp-red px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Needs review</span>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Processing -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Processing" data-vendor="harborline logistics">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">harborline_inv_551.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Harborline Logistics</td>
+                  <td class="py-md px-sm font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">HL-5510</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-24</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-24 09:22</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">1,920.00</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">USD</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block -rotate-2 border-2 border-carbon text-carbon px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Processing</span>
+                  </td>
+                </tr>
+
+                <!-- Row 3: Approved -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Approved" data-vendor="meridian office supply">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">meridian_8821.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Meridian Office Supply</td>
+                  <td class="py-md px-sm font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">MOS-8821</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-18</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-23 16:40</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">462.40</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">USD</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-green tabular-nums" data-design-text-token="body-md">0.97</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block rotate-1 border-2 border-stamp-green text-stamp-green px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Approved</span>
+                  </td>
+                </tr>
+
+                <!-- Row 4: Needs review -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Needs review" data-vendor="alder &amp; sons logistics">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">alder_freight_4092.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Alder &amp; Sons Logistics</td>
+                  <td class="py-md px-sm font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">INV-4092</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-15</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-23 14:05</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2,410.00</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">USD</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-red tabular-nums" data-design-text-token="body-md">0.68</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block -rotate-2 border-2 border-stamp-red text-stamp-red px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Needs review</span>
+                  </td>
+                </tr>
+
+                <!-- Row 5: Failed -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Failed" data-vendor="redwood printworks">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">redwood_scan_04.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Redwood Printworks</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-12</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-24 09:08</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-red tabular-nums" data-design-text-token="body-md">0.00</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block rotate-2 bg-stamp-red text-on-carbon border-2 border-stamp-red px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Failed</span>
+                  </td>
+                </tr>
+
+                <!-- Row 6: Approved -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Approved" data-vendor="kestrel print co.">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">kestrel_kp8814.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Kestrel Print Co.</td>
+                  <td class="py-md px-sm font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">KP-8814</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-09</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-21 11:30</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">890.00</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">GBP</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-green tabular-nums" data-design-text-token="body-md">0.94</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block rotate-1 border-2 border-stamp-green text-stamp-green px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Approved</span>
+                  </td>
+                </tr>
+
+                <!-- Row 7: Approved -->
+                <tr class="ledger-row hover:bg-paper-slip transition-colors" data-status="Approved" data-vendor="brampton timber">
+                  <td class="py-md pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">brampton_1103.pdf</td>
+                  <td class="py-md px-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Brampton Timber</td>
+                  <td class="py-md px-sm font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">BT-1103</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">2026-12-05</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">2026-12-19 15:12</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">645.25</td>
+                  <td class="py-md px-sm font-body text-body-md text-ink" data-design-text-token="body-md">CAD</td>
+                  <td class="py-md px-sm text-right font-body text-body-md text-stamp-green tabular-nums" data-design-text-token="body-md">0.91</td>
+                  <td class="py-md pl-sm text-right">
+                    <span class="inline-block rotate-1 border-2 border-stamp-green text-stamp-green px-sm py-xs rounded-xs font-label text-label-md" data-design-text-token="label-md">Approved</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty filter message -->
+          <div id="empty-ledger-msg" hidden class="py-xl text-center">
+            <p class="font-body text-body-lg text-ink-muted" data-design-text-token="body-lg">No ledger entries match the exact vendor or status filter.</p>
+          </div>
+
+          <!-- Ledger page footer with rows-per-page selector -->
+          <div class="border-t-2 border-ink/40 pt-md flex items-center justify-between gap-md">
+            <span id="ledger-footer-summary" class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">Showing 7 entries on Folio 14</span>
+
+            <div class="flex items-center gap-md">
+              <div class="flex items-center gap-xs">
+                <label for="rows-per-page" class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Rows per page</label>
+                <select id="rows-per-page" class="bg-paper-slip text-ink font-label text-label-md py-xs pl-sm pr-lg rounded-xs border border-paper-rule tabular-nums focus:outline-none focus:ring-2 focus:ring-highlighter">
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-sm">
+                <button type="button" class="bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-xs border border-paper-rule hover:bg-paper focus:outline-none focus:ring-2 focus:ring-highlighter">
+                  <span data-design-text-token="label-md">Previous folio</span>
+                </button>
+                <button type="button" class="bg-paper-slip text-ink font-label text-label-md px-md py-xs rounded-xs border border-paper-rule hover:bg-paper focus:outline-none focus:ring-2 focus:ring-highlighter">
+                  <span data-design-text-token="label-md">Next folio</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  
+
+
+<script type="module" src="/static/app.js" data-page="invoices"></script></body></html>

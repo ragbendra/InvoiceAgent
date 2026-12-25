@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Extraction Agent — Invoice record (Processing)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'desk': '#1F4D3F',
+        'on-desk': '#FBFCF8',
+        'desk-muted': '#D6E2DC',
+        'paper': '#FBFCF8',
+        'paper-slip': '#F1F3EA',
+        'paper-rule': '#D3D8C9',
+        'ink': '#14213D',
+        'ink-muted': '#475569',
+        'carbon': '#2747D4',
+        'on-carbon': '#FBFCF8',
+        'stamp-red': '#D7263D',
+        'stamp-green': '#166534',
+        'highlighter': '#F5D547',
+        'on-highlighter': '#14213D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '4px',
+        'md': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+        'note-md': ['18px', { lineHeight: '1.3', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;family=Caveat:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+<link rel="stylesheet" href="/static/motion.css"></head>
+<body class="min-h-[1024px] bg-desk text-on-desk font-body antialiased selection:bg-highlighter selection:text-ink" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] max-w-[1280px] mx-auto px-xl py-lg flex flex-col gap-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal desk header -->
+    <header class="flex items-baseline justify-between border-b border-on-desk/20 pb-sm">
+      <div class="flex items-baseline gap-md">
+        <h1 class="font-headline text-headline-md text-on-desk tracking-tight" data-design-text-token="headline-md">Invoice Extraction Agent</h1>
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Invoice record</span>
+      </div>
+      <div class="flex items-center gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="w-2 h-2 rounded-full bg-highlighter animate-pulse" aria-hidden="true"></span>
+          <span class="font-body text-body-md text-on-desk" data-design-text-token="body-md">Updates automatically</span>
+        </div>
+        <button type="button" id="service-status-indicator" title="Click to toggle service status" class="inline-flex items-center gap-xs bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[1px_2px_6px_rgba(8,22,17,0.3)] hover:border-ink/40 focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors">
+          <span id="service-status-dot" class="w-2 h-2 rounded-full bg-stamp-green shrink-0" aria-hidden="true"></span>
+          <span id="service-status-label" class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Service online</span>
+        </button>
+      </div>
+    </header><nav class="desk-nav"><a href="/static/upload.html">Upload</a><a href="/static/review.html">Review <b id="queue-count"></b></a><a href="/static/invoices.html">Invoices</a><a href="/static/spending.html">Spending</a></nav>
+    
+
+    <!-- Asymmetric 2-zone layout -->
+    <div class="grid grid-cols-12 gap-lg items-start pt-sm">
+      <!-- CENTER: Read-only perforated invoice sheet (Processing) -->
+      <section aria-label="Processing invoice sheet" class="col-span-7 relative">
+        <article class="bg-paper text-ink shadow-[0_16px_36px_rgba(8,22,17,0.48)] rounded-b-xs relative">
+          <!-- Perforated top edge -->
+          <div class="w-full overflow-hidden select-none" aria-hidden="true">
+            <svg viewBox="0 0 700 24" class="w-full h-6 block" preserveAspectRatio="none">
+              <rect width="700" height="24" fill="#FBFCF8"></rect>
+              <g fill="#1F4D3F">
+                <circle cx="20" cy="8" r="4"></circle>
+                <circle cx="52" cy="8" r="4"></circle>
+                <circle cx="84" cy="8" r="4"></circle>
+                <circle cx="116" cy="8" r="4"></circle>
+                <circle cx="148" cy="8" r="4"></circle>
+                <circle cx="180" cy="8" r="4"></circle>
+                <circle cx="212" cy="8" r="4"></circle>
+                <circle cx="244" cy="8" r="4"></circle>
+                <circle cx="276" cy="8" r="4"></circle>
+                <circle cx="308" cy="8" r="4"></circle>
+                <circle cx="340" cy="8" r="4"></circle>
+                <circle cx="372" cy="8" r="4"></circle>
+                <circle cx="404" cy="8" r="4"></circle>
+                <circle cx="436" cy="8" r="4"></circle>
+                <circle cx="468" cy="8" r="4"></circle>
+                <circle cx="500" cy="8" r="4"></circle>
+                <circle cx="532" cy="8" r="4"></circle>
+                <circle cx="564" cy="8" r="4"></circle>
+                <circle cx="596" cy="8" r="4"></circle>
+                <circle cx="628" cy="8" r="4"></circle>
+                <circle cx="660" cy="8" r="4"></circle>
+                <circle cx="686" cy="8" r="4"></circle>
+              </g>
+              <line x1="0" y1="22" x2="700" y2="22" stroke="#D3D8C9" stroke-width="1.5" stroke-dasharray="5 4"></line>
+            </svg>
+          </div>
+
+          <div class="px-xl pt-md pb-xl flex flex-col gap-lg relative">
+            <!-- Signature tilted rubber stamp: Processing (blue) -->
+            <div class="absolute top-md right-xl -rotate-6 border-[3px] border-carbon text-carbon px-md py-xs rounded-xs pointer-events-none select-none" style="box-shadow: inset 0 0 0 1px rgba(39, 71, 212, 0.35);">
+              <span class="font-headline text-headline-md tracking-tight block" data-design-text-token="headline-md">Processing</span>
+            </div>
+
+            <!-- Sheet title -->
+            <div class="pr-2xl border-b border-ink/20 pb-md">
+              <p class="font-body text-label-md text-carbon" data-design-text-token="label-md">Extracting fields — Updates automatically</p>
+              <h2 class="font-headline text-headline-lg text-ink mt-xs" data-design-text-token="headline-lg">Harborline Logistics</h2>
+            </div>
+
+            <!-- Read-only header fields filling in -->
+            <dl class="grid grid-cols-12 gap-x-lg gap-y-md">
+              <div class="col-span-7 flex flex-col gap-xs border-b border-ink/25 pb-xs">
+                <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Vendor</dt>
+                <dd class="font-body text-body-lg text-carbon" data-design-text-token="body-lg">Harborline Logistics</dd>
+              </div>
+
+              <div class="col-span-5 flex flex-col gap-xs border-b border-ink/25 pb-xs">
+                <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice number</dt>
+                <dd class="font-body text-body-lg text-carbon tabular-nums" data-design-text-token="body-lg">HL-5510</dd>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs border-b border-ink/25 pb-xs">
+                <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice date</dt>
+                <dd class="font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">2026-12-24</dd>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs border-b border-ink/25 pb-xs">
+                <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Due date</dt>
+                <dd class="font-body text-body-md text-carbon" data-design-text-token="body-md">Reading...</dd>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs border-b border-ink/25 pb-xs">
+                <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Currency</dt>
+                <dd class="font-body text-body-md text-carbon" data-design-text-token="body-md">USD</dd>
+              </div>
+            </dl>
+
+            <!-- Ruled line-item table (filling in) -->
+            <div class="flex flex-col gap-sm pt-xs">
+              <div class="flex items-baseline justify-between">
+                <h3 class="font-headline text-title-lg text-ink" data-design-text-token="title-lg">Line items</h3>
+                <span class="font-note text-note-md text-carbon" data-design-text-token="note-md">Writing rows as they are read</span>
+              </div>
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="border-t-2 border-b border-ink/40 text-left">
+                    <th class="py-sm pr-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Description</th>
+                    <th class="py-sm px-sm font-label text-label-md text-ink-muted text-right w-20" data-design-text-token="label-md">Quantity</th>
+                    <th class="py-sm px-sm font-label text-label-md text-ink-muted text-right w-28" data-design-text-token="label-md">Unit price</th>
+                    <th class="py-sm pl-sm font-label text-label-md text-ink-muted text-right w-28" data-design-text-token="label-md">Line total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-paper-rule">
+                  <tr>
+                    <td class="py-sm pr-sm font-body text-body-md text-carbon" data-design-text-token="body-md">Container drayage — Pier 4</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">2</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">640.00</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">1,280.00</td>
+                  </tr>
+                  <tr>
+                    <td class="py-sm pr-sm font-body text-body-md text-carbon" data-design-text-token="body-md">Port handling &amp; chassis fee</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">1</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">640.00</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-carbon tabular-nums" data-design-text-token="body-md">640.00</td>
+                  </tr>
+                  <tr class="border-b border-ink/40">
+                    <td class="py-sm pr-sm font-body text-body-md text-carbon" data-design-text-token="body-md">Reading next line item...</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Record metadata & total -->
+            <div class="flex items-end justify-between gap-lg pt-sm border-t border-ink/20">
+              <dl class="flex flex-col gap-xs">
+                <div class="flex items-baseline gap-sm">
+                  <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Filename:</dt>
+                  <dd class="font-body text-label-md text-ink" data-design-text-token="label-md">harborline_inv_551.pdf</dd>
+                </div>
+                <div class="flex items-baseline gap-sm">
+                  <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Upload date:</dt>
+                  <dd class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">2026-12-24 09:22</dd>
+                </div>
+                <div class="flex items-baseline gap-sm">
+                  <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Confidence score:</dt>
+                  <dd class="font-body text-label-md text-carbon" data-design-text-token="label-md">Calculating...</dd>
+                </div>
+              </dl>
+
+              <div class="flex flex-col items-end gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice total</span>
+                <span class="font-headline text-display-lg text-carbon tabular-nums" data-design-text-token="display-lg">1,920.00</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- RIGHT: Two folder tabs (Processing log active by default) + Collapsible File details -->
+      <aside aria-label="Audit trail and file details" class="col-span-5 flex flex-col gap-md">
+        <div class="flex flex-col">
+          <div class="flex items-end gap-xs" role="tablist" aria-label="Record details">
+            <button type="button" role="tab" aria-selected="false" data-tab="corrections" class="record-tab bg-paper-slip text-ink-muted font-label text-label-lg px-md py-sm rounded-t-xs border border-b-0 border-paper-rule hover:text-ink focus:outline-none focus:ring-2 focus:ring-highlighter">
+              <span data-design-text-token="label-lg">Correction history</span>
+            </button>
+            <button type="button" role="tab" aria-selected="true" data-tab="processing" class="record-tab bg-paper text-ink font-label text-label-lg px-md py-sm rounded-t-xs border border-b-0 border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+              <span data-design-text-token="label-lg">Processing log</span>
+            </button>
+          </div>
+
+          <div class="bg-paper text-ink p-lg rounded-b-xs rounded-tr-xs border border-paper-rule shadow-[4px_10px_24px_rgba(8,22,17,0.4)]">
+            <!-- Tab 1: Correction history -->
+            <div id="panel-corrections" role="tabpanel" hidden class="flex flex-col gap-md">
+              <div class="flex items-center justify-between border-b border-ink/25 pb-sm">
+                <h3 class="font-headline text-title-lg text-ink" data-design-text-token="title-lg">Correction history</h3>
+                <span class="font-note text-note-md text-ink-muted" data-design-text-token="note-md">0 edits yet</span>
+              </div>
+              <p class="font-body text-body-md text-ink-muted py-md" data-design-text-token="body-md">Corrections will appear here if any fields require human review after extraction finishes.</p>
+            </div>
+
+            <!-- Tab 2: Processing log (active) -->
+            <div id="panel-processing" role="tabpanel" class="flex flex-col gap-md">
+              <div class="flex items-center justify-between border-b border-ink/25 pb-sm">
+                <h3 class="font-headline text-title-lg text-ink" data-design-text-token="title-lg">Processing log</h3>
+                <span class="font-note text-note-md text-carbon" data-design-text-token="note-md">Updates automatically</span>
+              </div>
+
+              <div class="divide-y divide-paper-rule">
+                <div class="py-sm flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-lg text-ink" data-design-text-token="label-lg">1. Reading PDF</span>
+                    <div class="flex items-center gap-sm">
+                      <span class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">0.39s</span>
+                      <span class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Success</span>
+                    </div>
+                  </div>
+                  <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">No errors</p>
+                </div>
+
+                <div class="py-sm flex flex-col gap-xs bg-paper-slip px-sm rounded-xs border-l-2 border-carbon">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-lg text-ink" data-design-text-token="label-lg">2. Extracting fields</span>
+                    <div class="flex items-center gap-sm">
+                      <span class="font-body text-label-md text-carbon tabular-nums" data-design-text-token="label-md">Running</span>
+                      <span class="font-label text-label-md text-carbon" data-design-text-token="label-md">In progress</span>
+                    </div>
+                  </div>
+                  <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">Reading line items and due date</p>
+                </div>
+
+                <div class="py-sm flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-lg text-ink-muted" data-design-text-token="label-lg">3. Checking confidence</span>
+                    <div class="flex items-center gap-sm">
+                      <span class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">—</span>
+                      <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Waiting</span>
+                    </div>
+                  </div>
+                  <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">Runs after extraction completes</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Small collapsible File details slip -->
+        <details class="bg-paper-slip text-ink rounded-xs border border-paper-rule shadow-[3px_6px_14px_rgba(8,22,17,0.35)]">
+          <summary class="px-md py-sm cursor-pointer font-label text-label-lg text-ink flex items-center justify-between list-none focus:outline-none focus:ring-2 focus:ring-highlighter">
+            <span data-design-text-token="label-lg">File details</span>
+            <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Hash &amp; thread ID</span>
+          </summary>
+          <dl class="px-md pb-md pt-xs border-t border-paper-rule flex flex-col gap-xs">
+            <div class="flex items-baseline justify-between gap-sm">
+              <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">File hash</dt>
+              <dd class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">sha256:8c30b14d92a7e511c409f331</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-sm">
+              <dt class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Thread ID</dt>
+              <dd class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">thr_55harborline_dec26</dd>
+            </div>
+          </dl>
+        </details>
+      </aside>
+    </div>
+  </main>
+
+  
+
+
+<script type="module" src="/static/app.js" data-page="processing"></script></body></html>

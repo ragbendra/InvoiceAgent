@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Extraction Agent — Upload (Audit desk)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'desk': '#1F4D3F',
+        'on-desk': '#FBFCF8',
+        'desk-muted': '#D6E2DC',
+        'paper': '#FBFCF8',
+        'paper-slip': '#F1F3EA',
+        'paper-rule': '#D3D8C9',
+        'ink': '#14213D',
+        'ink-muted': '#475569',
+        'carbon': '#2747D4',
+        'on-carbon': '#FBFCF8',
+        'stamp-red': '#D7263D',
+        'stamp-green': '#166534',
+        'highlighter': '#F5D547',
+        'on-highlighter': '#14213D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '4px',
+        'md': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+        'note-md': ['18px', { lineHeight: '1.3', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;family=Caveat:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes stampDrop {
+      0% { transform: scale(1.22) rotate(-8deg); opacity: 0.4; }
+      70% { transform: scale(0.96) rotate(-6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    }
+    .stamp-drop {
+      animation: stampDrop 240ms ease-out forwards;
+    }
+  </style>
+<link rel="stylesheet" href="/static/motion.css"></head>
+<body class="min-h-[1024px] bg-desk text-on-desk font-body antialiased selection:bg-highlighter selection:text-ink" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] max-w-[1280px] mx-auto px-xl py-lg flex flex-col gap-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal desk header (no SaaS top bar) -->
+    <header class="flex items-baseline justify-between border-b border-on-desk/20 pb-sm">
+      <div class="flex items-baseline gap-md">
+        <h1 class="font-headline text-headline-md text-on-desk tracking-tight" data-design-text-token="headline-md">Invoice Extraction Agent</h1>
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Upload desk</span>
+      </div>
+
+      <!-- Quiet state preview controls + service status -->
+      <div class="flex items-center gap-md">
+        <div class="flex items-center gap-sm" role="group" aria-label="Desk state">
+          <button type="button" data-state-btn="empty" class="state-btn bg-paper text-ink font-label text-label-md px-sm py-xs rounded-xs border border-paper-rule focus:outline-none focus:ring-2 focus:ring-highlighter">
+            <span data-design-text-token="label-md">Empty tray</span>
+          </button>
+          <button type="button" data-state-btn="processing" class="state-btn bg-desk text-on-desk font-label text-label-md px-sm py-xs rounded-xs border border-on-desk/30 hover:border-on-desk focus:outline-none focus:ring-2 focus:ring-highlighter">
+            <span data-design-text-token="label-md">Filling fields</span>
+          </button>
+          <button type="button" data-state-btn="stamped" class="state-btn bg-desk text-on-desk font-label text-label-md px-sm py-xs rounded-xs border border-on-desk/30 hover:border-on-desk focus:outline-none focus:ring-2 focus:ring-highlighter">
+            <span data-design-text-token="label-md">Stamped</span>
+          </button>
+        </div>
+        <button type="button" id="service-status-indicator" title="Click to toggle service status" class="inline-flex items-center gap-xs bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[1px_2px_6px_rgba(8,22,17,0.3)] hover:border-ink/40 focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors">
+          <span id="service-status-dot" class="w-2 h-2 rounded-full bg-stamp-green shrink-0" aria-hidden="true"></span>
+          <span id="service-status-label" class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Service online</span>
+        </button>
+      </div>
+    </header><nav class="desk-nav"><a href="/static/upload.html">Upload</a><a href="/static/review.html">Review <b id="queue-count"></b></a><a href="/static/invoices.html">Invoices</a><a href="/static/spending.html">Spending</a></nav>
+    
+
+    <!-- Asymmetric 3-zone physical desk: Left In-tray (3 cols), Center invoice sheet (6 cols), Right margin notes (3 cols) -->
+    <div class="grid grid-cols-12 gap-lg items-start pt-sm">
+      <!-- LEFT RAIL: Physical In-Tray -->
+      <aside aria-label="PDF in-tray" class="col-span-3 flex flex-col gap-md pt-sm">
+        <div>
+          <h2 class="font-headline text-title-lg text-on-desk" data-design-text-token="title-lg">In-tray</h2>
+          <p class="font-body text-label-md text-desk-muted" data-design-text-token="label-md">Drop a text-based PDF</p>
+        </div>
+
+        <!-- Physical tray well -->
+        <div id="in-tray-zone" tabindex="0" role="button" aria-label="Drop PDF file here or click to choose a file" class="bg-paper-slip text-ink p-md rounded-xs border-2 border-dashed border-ink/40 shadow-[4px_8px_18px_rgba(8,22,17,0.4)] flex flex-col gap-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-highlighter transition-transform">
+          <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="hidden">
+
+          <!-- Tray label plate -->
+          <div class="flex items-center justify-between border-b border-paper-rule pb-xs">
+            <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Tray status</span>
+            <span id="tray-status-label" class="font-label text-label-md text-ink" data-design-text-token="label-md">Empty</span>
+          </div>
+
+          <!-- Empty tray graphic (simple ink tray outline SVG) -->
+          <div id="tray-empty-view" class="py-lg flex flex-col items-center text-center gap-sm">
+            <svg viewBox="0 0 64 48" class="w-16 h-12 text-ink" aria-hidden="true">
+              <path d="M8 26 L14 40 L50 40 L56 26" fill="none" stroke="#14213D" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M22 26 C22 31, 42 31, 42 26" fill="none" stroke="#14213D" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M32 6 L32 22 M26 16 L32 22 L38 16" fill="none" stroke="#2747D4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <p class="font-label text-label-lg text-ink" data-design-text-token="label-lg">Drop invoice PDF here</p>
+            <p class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">PDF only — scanned images not supported</p>
+          </div>
+
+          <!-- Dropped PDF slip inside tray -->
+          <div id="tray-file-slip" hidden class="bg-paper p-md rounded-xs border border-paper-rule border-l-4 border-l-carbon shadow-[2px_4px_10px_rgba(8,22,17,0.18)] flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span class="font-label text-label-md text-carbon" data-design-text-token="label-md">In tray</span>
+              <span id="tray-file-size" class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">142 KB</span>
+            </div>
+            <p id="tray-file-name" class="font-label text-label-lg text-ink break-all" data-design-text-token="label-lg">northwind_dec_2026.pdf</p>
+          </div>
+
+          <div class="flex flex-col gap-xs pt-xs border-t border-paper-rule">
+            <button id="sample-pdf-btn" type="button" class="w-full bg-carbon text-on-carbon font-label text-label-lg py-sm px-md rounded-xs border border-ink/20 shadow-[0_2px_0_#14213D] hover:translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-highlighter transition-transform">
+              <span data-design-text-token="label-lg">Drop sample PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-step paper checklist on the desk -->
+        <div class="bg-paper text-ink p-md rounded-xs border border-paper-rule shadow-[3px_6px_14px_rgba(8,22,17,0.35)] flex flex-col gap-sm">
+          <h3 class="font-headline text-title-lg text-ink border-b border-paper-rule pb-xs" data-design-text-token="title-lg">Desk checklist</h3>
+          <ul class="flex flex-col gap-sm">
+            <li id="step-read" class="flex items-center justify-between gap-sm">
+              <span class="font-body text-body-md text-ink" data-design-text-token="body-md">1. Reading PDF</span>
+              <span class="step-state font-label text-label-md text-ink-muted" data-design-text-token="label-md">Waiting</span>
+            </li>
+            <li id="step-extract" class="flex items-center justify-between gap-sm">
+              <span class="font-body text-body-md text-ink" data-design-text-token="body-md">2. Filling fields</span>
+              <span class="step-state font-label text-label-md text-ink-muted" data-design-text-token="label-md">Waiting</span>
+            </li>
+            <li id="step-check" class="flex items-center justify-between gap-sm">
+              <span class="font-body text-body-md text-ink" data-design-text-token="body-md">3. Stamping sheet</span>
+              <span class="step-state font-label text-label-md text-ink-muted" data-design-text-token="label-md">Waiting</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- CENTER FOCUS: Perforated invoice sheet that fills in field by field -->
+      <section aria-label="Invoice extraction sheet" class="col-span-6 relative">
+        <article class="bg-paper text-ink shadow-[0_16px_36px_rgba(8,22,17,0.48)] rounded-b-xs relative">
+          <!-- Perforated top edge -->
+          <div class="w-full overflow-hidden select-none" aria-hidden="true">
+            <svg viewBox="0 0 700 24" class="w-full h-6 block" preserveAspectRatio="none">
+              <rect width="700" height="24" fill="#FBFCF8"></rect>
+              <g fill="#1F4D3F">
+                <circle cx="20" cy="8" r="4"></circle>
+                <circle cx="52" cy="8" r="4"></circle>
+                <circle cx="84" cy="8" r="4"></circle>
+                <circle cx="116" cy="8" r="4"></circle>
+                <circle cx="148" cy="8" r="4"></circle>
+                <circle cx="180" cy="8" r="4"></circle>
+                <circle cx="212" cy="8" r="4"></circle>
+                <circle cx="244" cy="8" r="4"></circle>
+                <circle cx="276" cy="8" r="4"></circle>
+                <circle cx="308" cy="8" r="4"></circle>
+                <circle cx="340" cy="8" r="4"></circle>
+                <circle cx="372" cy="8" r="4"></circle>
+                <circle cx="404" cy="8" r="4"></circle>
+                <circle cx="436" cy="8" r="4"></circle>
+                <circle cx="468" cy="8" r="4"></circle>
+                <circle cx="500" cy="8" r="4"></circle>
+                <circle cx="532" cy="8" r="4"></circle>
+                <circle cx="564" cy="8" r="4"></circle>
+                <circle cx="596" cy="8" r="4"></circle>
+                <circle cx="628" cy="8" r="4"></circle>
+                <circle cx="660" cy="8" r="4"></circle>
+                <circle cx="686" cy="8" r="4"></circle>
+              </g>
+              <line x1="0" y1="22" x2="700" y2="22" stroke="#D3D8C9" stroke-width="1.5" stroke-dasharray="5 4"></line>
+            </svg>
+          </div>
+
+          <div class="px-xl pt-md pb-xl flex flex-col gap-lg relative">
+            <!-- Signature tilted rubber stamp (appears once stamped) -->
+            <div id="rubber-stamp" hidden class="absolute top-md right-xl -rotate-6 border-[3px] border-stamp-red text-stamp-red px-md py-xs rounded-xs pointer-events-none select-none" style="box-shadow: inset 0 0 0 1px rgba(215, 38, 61, 0.35);">
+              <span id="rubber-stamp-text" class="font-headline text-headline-md tracking-tight block" data-design-text-token="headline-md">Needs review</span>
+            </div>
+
+            <!-- Sheet header -->
+            <div class="pr-2xl border-b border-ink/20 pb-md">
+              <p id="sheet-eyebrow" class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">Blank sheet — awaiting PDF</p>
+              <h2 class="font-headline text-headline-lg text-ink mt-xs" data-design-text-token="headline-lg">Invoice extraction sheet</h2>
+            </div>
+
+            <!-- Ruled header fields (fill in field by field) -->
+            <div class="grid grid-cols-12 gap-x-lg gap-y-md">
+              <div class="col-span-7 flex flex-col gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Vendor</span>
+                <div id="slot-vendor" class="border-b border-ink/30 px-xs py-xs min-h-8 flex items-center">
+                  <span class="font-body text-body-lg text-ink-muted" data-design-text-token="body-lg">—</span>
+                </div>
+              </div>
+
+              <div class="col-span-5 flex flex-col gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice number</span>
+                <div id="slot-number" class="border-b border-ink/30 px-xs py-xs min-h-8 flex items-center rounded-xs">
+                  <span class="font-body text-body-lg text-ink-muted" data-design-text-token="body-lg">—</span>
+                </div>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice date</span>
+                <div id="slot-date" class="border-b border-ink/30 px-xs py-xs min-h-8 flex items-center">
+                  <span class="font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</span>
+                </div>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Due date</span>
+                <div id="slot-due" class="border-b border-ink/30 px-xs py-xs min-h-8 flex items-center">
+                  <span class="font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</span>
+                </div>
+              </div>
+
+              <div class="col-span-4 flex flex-col gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Currency</span>
+                <div id="slot-currency" class="border-b border-ink/30 px-xs py-xs min-h-8 flex items-center">
+                  <span class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ruled line-item table -->
+            <div class="flex flex-col gap-sm pt-xs">
+              <h3 class="font-headline text-title-lg text-ink" data-design-text-token="title-lg">Line items</h3>
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="border-t-2 border-b border-ink/40 text-left">
+                    <th class="py-sm pr-sm font-label text-label-md text-ink-muted font-medium" data-design-text-token="label-md">Description</th>
+                    <th class="py-sm px-sm font-label text-label-md text-ink-muted font-medium text-right w-16" data-design-text-token="label-md">Qty</th>
+                    <th class="py-sm px-sm font-label text-label-md text-ink-muted font-medium text-right w-24" data-design-text-token="label-md">Unit price</th>
+                    <th class="py-sm pl-sm font-label text-label-md text-ink-muted font-medium text-right w-24" data-design-text-token="label-md">Line total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-paper-rule">
+                  <tr id="row-1">
+                    <td class="py-sm pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  </tr>
+                  <tr id="row-2">
+                    <td class="py-sm pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  </tr>
+                  <tr id="row-3" class="border-b border-ink/40">
+                    <td class="py-sm pr-sm font-body text-body-md text-ink-muted" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                    <td class="py-sm pl-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Totals footer -->
+            <div class="flex items-end justify-between gap-lg pt-sm">
+              <div class="flex flex-col gap-xs">
+                <span id="sheet-source-line" class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">No PDF in tray</span>
+              </div>
+
+              <div class="flex flex-col items-end gap-xs">
+                <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Invoice total</span>
+                <div id="slot-total" class="px-sm py-xs rounded-xs">
+                  <span class="font-headline text-display-lg text-ink-muted tabular-nums" data-design-text-token="display-lg">0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- RIGHT MARGIN: Handwritten-style audit notes -->
+      <aside aria-label="Handwritten desk notes" class="col-span-3 flex flex-col gap-xl pt-2xl">
+        <div class="border-l-2 border-highlighter pl-md">
+          <p class="font-note text-note-md text-on-desk leading-snug" data-design-text-token="note-md">Drop any text-based PDF into the in-tray. Scanned image PDFs are rejected on arrival.</p>
+          <span class="font-body text-label-md text-desk-muted block mt-xs" data-design-text-token="label-md">Intake rule</span>
+        </div>
+
+        <div id="live-margin-note" class="border-l-2 border-on-desk/40 pl-md">
+          <p id="live-margin-text" class="font-note text-note-md text-on-desk leading-snug" data-design-text-token="note-md">Each extracted field writes onto the sheet in carbon-copy blue before the final stamp lands.</p>
+          <span id="live-margin-caption" class="font-body text-label-md text-desk-muted block mt-xs" data-design-text-token="label-md">Field-by-field audit</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  
+
+
+<script type="module" src="/static/app.js" data-page="upload"></script></body></html>

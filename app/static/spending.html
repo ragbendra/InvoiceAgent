@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Extraction Agent — Spending summary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'desk': '#1F4D3F',
+        'on-desk': '#FBFCF8',
+        'desk-muted': '#D6E2DC',
+        'paper': '#FBFCF8',
+        'paper-slip': '#F1F3EA',
+        'paper-rule': '#D3D8C9',
+        'ink': '#14213D',
+        'ink-muted': '#475569',
+        'carbon': '#2747D4',
+        'on-carbon': '#FBFCF8',
+        'stamp-red': '#D7263D',
+        'stamp-green': '#166534',
+        'highlighter': '#F5D547',
+        'on-highlighter': '#14213D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '4px',
+        'md': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+        'note-md': ['18px', { lineHeight: '1.3', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;family=Caveat:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+<link rel="stylesheet" href="/static/motion.css"></head>
+<body class="min-h-[1024px] bg-desk text-on-desk font-body antialiased selection:bg-highlighter selection:text-ink" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] max-w-[1280px] mx-auto px-xl py-lg flex flex-col gap-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal desk header (no SaaS top bar) -->
+    <header class="flex items-baseline justify-between border-b border-on-desk/20 pb-sm">
+      <div class="flex items-baseline gap-md">
+        <h1 class="font-headline text-headline-md text-on-desk tracking-tight" data-design-text-token="headline-md">Invoice Extraction Agent</h1>
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Spending summary</span>
+      </div>
+      <div class="flex items-center gap-md">
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Approved invoices only — amounts shown without currency symbols</span>
+        <button type="button" id="service-status-indicator" title="Click to toggle service status" class="inline-flex items-center gap-xs bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[1px_2px_6px_rgba(8,22,17,0.3)] hover:border-ink/40 focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors">
+          <span id="service-status-dot" class="w-2 h-2 rounded-full bg-stamp-green shrink-0" aria-hidden="true"></span>
+          <span id="service-status-label" class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Service online</span>
+        </button>
+      </div>
+    </header><nav class="desk-nav"><a href="/static/upload.html">Upload</a><a href="/static/review.html">Review <b id="queue-count"></b></a><a href="/static/invoices.html">Invoices</a><a href="/static/spending.html">Spending</a></nav>
+    
+
+    <!-- Vendor filter bar with clear button -->
+    <section aria-label="Spending filters" class="flex items-center justify-between gap-md pt-xs">
+      <div class="flex items-center gap-sm bg-paper text-ink px-md py-xs rounded-xs border border-paper-rule shadow-[2px_4px_10px_rgba(8,22,17,0.3)]">
+        <label for="spending-vendor-filter" class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Vendor filter</label>
+        <select id="spending-vendor-filter" class="bg-transparent border-0 border-b border-ink/30 py-0 pl-xs pr-lg font-body text-body-md text-ink focus:border-carbon focus:ring-0">
+          <option value="all" selected>All vendors</option>
+          <option value="Alder &amp; Sons Logistics">Alder &amp; Sons Logistics</option>
+          <option value="Harborline Logistics">Harborline Logistics</option>
+          <option value="Meridian Office Supply">Meridian Office Supply</option>
+          <option value="Kestrel Print Co.">Kestrel Print Co.</option>
+          <option value="Brampton Timber">Brampton Timber</option>
+          <option value="Northwind Paper &amp; Freight">Northwind Paper &amp; Freight</option>
+        </select>
+        <button id="clear-vendor-filter" type="button" class="bg-paper-slip text-ink font-label text-label-md px-sm py-xs rounded-xs border border-paper-rule hover:bg-paper focus:outline-none focus:ring-2 focus:ring-highlighter">
+          <span data-design-text-token="label-md">Clear</span>
+        </button>
+      </div>
+      <span id="spending-filter-status" class="font-body text-label-md text-desk-muted" data-design-text-token="label-md">Showing all 6 vendors</span>
+    </section>
+
+    <!-- Open two-page ledger book spread -->
+    <section aria-label="Spending ledger book" class="bg-ink p-sm rounded-sm shadow-[0_20px_42px_rgba(8,22,17,0.55)]">
+      <div class="bg-paper text-ink grid grid-cols-12">
+        <!-- LEFT FOLIO (6 cols): Monthly spend in hand-ruled columns with blue-ink bars -->
+        <div class="col-span-6 p-lg border-r-2 border-stamp-red/40 flex flex-col gap-lg">
+          <div class="flex items-start justify-between gap-md border-b-2 border-ink/40 pb-md">
+            <div>
+              <p class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">Folio 15A — Monthly ledger</p>
+              <h2 class="font-headline text-headline-lg text-ink mt-xs" data-design-text-token="headline-lg">Monthly spend</h2>
+            </div>
+            <div class="-rotate-3 border-2 border-stamp-green text-stamp-green px-sm py-xs rounded-xs select-none">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Approved only</span>
+            </div>
+          </div>
+
+          <!-- Total approved spend headline -->
+          <div class="flex items-center justify-between border-b border-paper-rule pb-md">
+            <span class="font-label text-label-lg text-ink-muted" data-design-text-token="label-lg">Total approved spend (6 months)</span>
+            <span id="total-approved-spend" class="font-headline text-display-lg text-ink tabular-nums" data-design-text-token="display-lg">48,920.50</span>
+          </div>
+
+          <!-- Hand-ruled ledger columns with blue ink bars + invoice counts per month -->
+          <div class="flex flex-col gap-sm">
+            <p class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">Ruled monthly columns (Jul – Dec 2026)</p>
+            <div class="border-t-2 border-b-2 border-ink/40 bg-paper">
+              <div class="grid grid-cols-6 divide-x divide-paper-rule">
+                <!-- Jul 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">6,420.00</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="July 2026: 6,420.00">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="64" width="32" height="96" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Jul</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">8 inv.</span>
+                </div>
+
+                <!-- Aug 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">7,180.50</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="August 2026: 7,180.50">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="52" width="32" height="108" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Aug</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">9 inv.</span>
+                </div>
+
+                <!-- Sep 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">8,940.00</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="September 2026: 8,940.00">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="26" width="32" height="134" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Sep</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">11 inv.</span>
+                </div>
+
+                <!-- Oct 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">7,650.00</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="October 2026: 7,650.00">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="45" width="32" height="115" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Oct</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">9 inv.</span>
+                </div>
+
+                <!-- Nov 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">9,110.00</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="November 2026: 9,110.00">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="22" width="32" height="138" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Nov</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">10 inv.</span>
+                </div>
+
+                <!-- Dec 2026 -->
+                <div class="flex flex-col items-center justify-end pt-md pb-sm px-xs min-h-[260px]">
+                  <span class="month-amount font-body text-label-md text-ink tabular-nums mb-xs" data-design-text-token="label-md">9,620.00</span>
+                  <svg viewBox="0 0 48 160" class="w-10 h-40" aria-label="December 2026: 9,620.00">
+                    <line x1="0" y1="32" x2="48" y2="32" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="64" x2="48" y2="64" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="96" x2="48" y2="96" stroke="#D3D8C9" stroke-width="1"></line>
+                    <line x1="0" y1="128" x2="48" y2="128" stroke="#D3D8C9" stroke-width="1"></line>
+                    <rect class="month-bar" x="8" y="14" width="32" height="146" fill="#2747D4" stroke="#14213D" stroke-width="1.5"></rect>
+                  </svg>
+                  <span class="font-label text-label-md text-ink-muted mt-sm border-t border-ink/30 w-full text-center pt-xs" data-design-text-token="label-md">Dec</span>
+                  <span class="month-count font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">9 inv.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-l-2 border-highlighter pl-md mt-auto">
+            <p class="font-note text-note-md text-ink leading-snug" data-design-text-token="note-md">December peak driven by year-end archival paper and freight restock.</p>
+          </div>
+        </div>
+
+        <!-- RIGHT FOLIO (6 cols): Spend by vendor with horizontal blue-ink bars -->
+        <div class="col-span-6 p-lg flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-md border-b-2 border-ink/40 pb-md">
+            <div>
+              <p class="font-body text-label-md text-ink-muted" data-design-text-token="label-md">Folio 15B — Vendor breakdown</p>
+              <h2 class="font-headline text-headline-lg text-ink mt-xs" data-design-text-token="headline-lg">Spend by vendor</h2>
+            </div>
+            <p class="font-note text-note-md text-ink" data-design-text-token="note-md">Sorted highest to lowest</p>
+          </div>
+
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="border-b-2 border-ink/40 text-left">
+                <th class="py-sm pr-sm font-label text-label-md text-ink-muted" data-design-text-token="label-md">Vendor</th>
+                <th class="py-sm px-sm font-label text-label-md text-ink-muted w-40" data-design-text-token="label-md">Share</th>
+                <th class="py-sm px-sm font-label text-label-md text-ink-muted text-right w-20" data-design-text-token="label-md">Invoices</th>
+                <th class="py-sm pl-sm font-label text-label-md text-ink-muted text-right w-28" data-design-text-token="label-md">Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-paper-rule">
+              <tr>
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Alder &amp; Sons Logistics</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="14,460.00">
+                    <rect x="0" y="3" width="136" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">6</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">14,460.00</td>
+              </tr>
+              <tr>
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Harborline Logistics</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="11,520.00">
+                    <rect x="0" y="3" width="108" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">6</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">11,520.00</td>
+              </tr>
+              <tr>
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Meridian Office Supply</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="8,320.50">
+                    <rect x="0" y="3" width="78" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">18</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">8,320.50</td>
+              </tr>
+              <tr>
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Kestrel Print Co.</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="6,230.00">
+                    <rect x="0" y="3" width="58" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">7</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">6,230.00</td>
+              </tr>
+              <tr>
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Brampton Timber</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="5,162.00">
+                    <rect x="0" y="3" width="48" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">8</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">5,162.00</td>
+              </tr>
+              <tr class="border-b-2 border-ink/40">
+                <td class="py-md pr-sm font-label text-label-lg text-ink" data-design-text-token="label-lg">Northwind Paper &amp; Freight</td>
+                <td class="py-md px-sm">
+                  <svg viewBox="0 0 140 16" class="w-full h-4" aria-label="3,228.00">
+                    <rect x="0" y="3" width="30" height="10" fill="#2747D4" stroke="#14213D" stroke-width="1"></rect>
+                  </svg>
+                </td>
+                <td class="py-md px-sm text-right font-body text-body-md text-ink-muted tabular-nums" data-design-text-token="body-md">11</td>
+                <td class="py-md pl-sm text-right font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">3,228.00</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="flex items-center justify-between pt-sm mt-auto border-t border-paper-rule">
+            <span class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">56 approved invoices across 6 vendors</span>
+            <span class="font-headline text-title-lg text-ink tabular-nums" data-design-text-token="title-lg">48,920.50</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  
+
+
+<script type="module" src="/static/app.js" data-page="spending"></script></body></html>
