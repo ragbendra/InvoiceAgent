@@ -106,8 +106,8 @@ class ExtractionCorrection(Base):
         index=True,
     )
     field_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    original_value: Mapped[str] = mapped_column(String(500), nullable=False)
-    corrected_value: Mapped[str] = mapped_column(String(500), nullable=False)
+    original_value: Mapped[str] = mapped_column(Text, nullable=False)
+    corrected_value: Mapped[str] = mapped_column(Text, nullable=False)
     corrected_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
