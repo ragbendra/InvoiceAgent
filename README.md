@@ -362,6 +362,8 @@ All are synthetic.
 - **Data leaves your machine.** Document text is sent to Google's Gemini API.
 - **No meaningful accuracy benchmark.** Only two synthetic documents have been evaluated.
 - **Low test coverage.** Routing, review and persistence have no automated tests.
+- **A missing invoice number or date alone does not trigger review.** The score is exactly 0.85, which passes.
+- **Oversized values fail the invoice.** An amount or text field too long for its database column shows the raw database error on the failed record screen.
 
 ## License
 
