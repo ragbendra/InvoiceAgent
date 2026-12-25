@@ -23,7 +23,51 @@ A FastAPI service that turns text-based invoice and receipt PDFs into structured
 
 ## Web interface
 
-Open `http://localhost:8000` to upload, review, browse invoices and see spending.
+Open `http://localhost:8000`. The screens are static HTML from a Stitch design, bound to the API by `app/static/app.js`. There is no build step. Tailwind and fonts load from public CDNs, so the interface needs internet access, and a real deployment should compile the CSS.
+
+The screenshots use demo data with a stubbed extraction model.
+
+### Upload
+
+Drop one or more PDFs. The sheet fills in and is stamped with the result.
+
+![Upload screen](docs/screenshots/upload.png)
+
+### Review
+
+Correct flagged fields and line items, then approve. `Ctrl+Enter` also approves.
+
+![Review screen](docs/screenshots/review.png)
+
+### Invoices
+
+Filter by status or exact vendor name and open any record.
+
+![Invoices screen](docs/screenshots/invoices.png)
+
+### Approved record
+
+A read-only record with correction history, processing log and file details.
+
+![Approved record screen](docs/screenshots/record.png)
+
+### Failed record
+
+Shows why extraction failed.
+
+![Failed record screen](docs/screenshots/record-failed.png)
+
+### Processing record
+
+Refreshes itself until processing finishes.
+
+![Processing record screen](docs/screenshots/record-processing.png)
+
+### Spending
+
+Approved totals by month and vendor. Click a vendor to see its invoices.
+
+![Spending screen](docs/screenshots/spending.png)
 
 ## Architecture
 
@@ -102,7 +146,7 @@ app/
   main.py            app startup and shutdown
   routes.py          HTTP endpoints
   notifications.py   n8n status callback
-  static/            web interface (HTML, CSS, ES modules)
+  static/            web interface (HTML pages, app.js, motion.css)
   pdf_extractor.py   text and table extraction
   llm_client.py      Gemini call and retry
   confidence.py      scoring rules
@@ -113,6 +157,7 @@ alembic/             database migrations
 n8n/                 importable workflows
 fixtures/            synthetic sample PDFs
 tests/               pytest suite
+docs/screenshots/    images used in this README
 eval/                accuracy script and labels
 ```
 
@@ -191,6 +236,7 @@ Add `-v` to also delete the database, cache and n8n data.
 | `POST` | `/invoices` | Upload a PDF as form field `file` |
 | `GET` | `/invoices` | List. Query: `status`, `vendor`, `limit` (1-100), `offset` |
 | `GET` | `/invoices/{id}` | One invoice with line items |
+| `GET` | `/invoices/{id}/history` | Review corrections and pipeline runs |
 | `POST` | `/invoices/{id}/review` | Submit corrections |
 | `GET` | `/invoices/summary` | Approved totals by vendor and month. Query: `vendor` |
 
@@ -237,20 +283,20 @@ pip install -r requirements.txt pytest-cov
 python -m pytest --cov=app --cov-report=term
 ```
 
-**3 tests pass. Line coverage is 41%** (276 of 670 statements), measured on 24 December 2026 with Python 3.12.
+**4 tests pass. Line coverage is 41%** (288 of 699 statements), measured on 25 December 2026 with Python 3.12.
 
 | Module | Coverage |
 |---|---|
 | `notifications.py` | 55% |
+| `main.py` | 42% |
 | `graph/build.py` | 34% |
 | `pdf_extractor.py` | 33% |
-| `main.py` | 32% |
 | `cache.py`, `llm_client.py` | 30% |
 | `routes.py` | 23% |
 | `confidence.py` | 21% |
-| `graph/nodes.py` | 19% |
+| `graph/nodes.py` | 18% |
 
-Much of this comes from importing modules. The tests exercise the health endpoint and callback failure handling only.
+Much of this comes from importing modules. The tests exercise the health endpoint, static file serving and callback failure handling only. The JavaScript has no automated tests.
 
 ### Manual end-to-end check
 
