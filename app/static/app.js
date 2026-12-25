@@ -24,6 +24,7 @@ async function api(url, options) {
 function stamp(status) {
   const box = $("#rubber-stamp");
   if (!box) return;
+  box.hidden = false;
   box.classList.remove("hidden", "opacity-0");
   text("#rubber-stamp-text", LABEL[status]);
   for (const e of [box, ...$$("*", box)]) e.style.color = e.style.borderColor = COLOR[status];
@@ -110,7 +111,7 @@ async function review() {
   const paragraphs = $$("p", aside);
   paragraphs.forEach((p) => (p.parentElement.style.display = "none"));
   const note = paragraphs[0]?.parentElement;
-  notes.forEach((message) => { const copy = note.cloneNode(true); copy.style.display = ""; const ps = $$("p", copy); ps[0].textContent = message; ps.slice(1).forEach((p) => p.remove()); aside.append(copy); });
+  notes.forEach((message) => { const copy = note.cloneNode(true); copy.style.display = ""; const ps = $$("p", copy); ps[0].textContent = message; ps.slice(1).forEach((p) => p.remove()); text("span", "Rule check", copy); aside.append(copy); });
 
   async function approve() {
     const body = {};
