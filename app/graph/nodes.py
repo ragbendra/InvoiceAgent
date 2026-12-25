@@ -87,6 +87,35 @@ def _to_decimal(value: float | None) -> Decimal | None:
     return Decimal(str(value)) if value is not None else None
 
 
+def _write_extraction(session, invoice, extraction, confidence) -> None:
+    """Copy extracted values and line items onto an invoice row."""
+
+    invoice.vendor_name = extraction.vendor_name
+    invoice.invoice_number = extraction.invoice_number
+    invoice.invoice_date = _parse_date(extraction.invoice_date)
+    invoice.due_date = _parse_date(extraction.due_date)
+    invoice.total_amount = _to_decimal(extraction.total_amount)
+    invoice.currency = extraction.currency
+    invoice.confidence_score = confidence
+
+    session.query(InvoiceLineItem).filter(
+        InvoiceLineItem.invoice_id == invoice.id
+    ).delete(synchronize_session=False)
+
+    session.add_all(
+        [
+            InvoiceLineItem(
+                invoice_id=invoice.id,
+                description=item.description,
+                quantity=_to_decimal(item.quantity),
+                unit_price=_to_decimal(item.unit_price),
+                line_total=_to_decimal(item.line_total),
+            )
+            for item in extraction.line_items
+        ]
+    )
+
+
 def extract_text_node(state: InvoiceGraphState) -> dict[str, Any]:
     """Extract embedded text and tables from the uploaded PDF."""
 
@@ -169,6 +198,12 @@ def await_review_node(state: InvoiceGraphState) -> dict[str, Any]:
 
     invoice_id = state.get("invoice_id")
     _set_invoice_status(invoice_id, InvoiceStatus.NEEDS_REVIEW)
+    # Save the draft so the reviewer can see what was extracted.
+    if invoice_id is not None:
+        with SessionLocal() as session:
+            invoice = session.get(Invoice, invoice_id)
+            _write_extraction(session, invoice, extraction, state.get("confidence"))
+            session.commit()
 
     # This side effect is intentionally idempotent because LangGraph restarts this
     # node from the beginning when a Command(resume=...) is received.
@@ -219,30 +254,7 @@ def persist_node(state: InvoiceGraphState) -> dict[str, Any]:
                 raise ValueError(f"invoice {invoice_id} does not exist")
 
             invoice.status = InvoiceStatus.APPROVED
-            invoice.vendor_name = extraction.vendor_name
-            invoice.invoice_number = extraction.invoice_number
-            invoice.invoice_date = _parse_date(extraction.invoice_date)
-            invoice.due_date = _parse_date(extraction.due_date)
-            invoice.total_amount = _to_decimal(extraction.total_amount)
-            invoice.currency = extraction.currency
-            invoice.confidence_score = state.get("confidence")
-
-            session.query(InvoiceLineItem).filter(
-                InvoiceLineItem.invoice_id == invoice_id
-            ).delete(synchronize_session=False)
-
-            session.add_all(
-                [
-                    InvoiceLineItem(
-                        invoice_id=invoice_id,
-                        description=item.description,
-                        quantity=_to_decimal(item.quantity),
-                        unit_price=_to_decimal(item.unit_price),
-                        line_total=_to_decimal(item.line_total),
-                    )
-                    for item in extraction.line_items
-                ]
-            )
+            _write_extraction(session, invoice, extraction, state.get("confidence"))
             session.add(
                 ExtractionRun(
                     invoice_id=invoice_id,
