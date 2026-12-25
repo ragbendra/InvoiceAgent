@@ -3,7 +3,7 @@ uvicorn[standard]
 langgraph
 langgraph-checkpoint-mysql[pymysql,aiomysql]
 sqlalchemy
-pymysql
+pymysql<1.2
 redis
 pdfplumber
 google-genai
