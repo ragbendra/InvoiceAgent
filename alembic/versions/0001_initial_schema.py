@@ -54,8 +54,6 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("file_hash", name="uq_invoices_file_hash"),
-        mysql_charset="utf8mb4",
-        mysql_engine="InnoDB",
     )
     op.create_index("ix_invoices_status", "invoices", ["status"], unique=False)
     op.create_index("ix_invoices_vendor_name", "invoices", ["vendor_name"], unique=False)
@@ -76,8 +74,6 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id"),
-        mysql_charset="utf8mb4",
-        mysql_engine="InnoDB",
     )
     op.create_index(
         "ix_invoice_line_items_invoice_id",
@@ -105,8 +101,6 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id"),
-        mysql_charset="utf8mb4",
-        mysql_engine="InnoDB",
     )
     op.create_index(
         "ix_extraction_corrections_invoice_id",
@@ -136,8 +130,6 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id"),
-        mysql_charset="utf8mb4",
-        mysql_engine="InnoDB",
     )
     op.create_index(
         "ix_extraction_runs_invoice_id",

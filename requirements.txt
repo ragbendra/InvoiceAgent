@@ -1,9 +1,9 @@
 fastapi
 uvicorn[standard]
 langgraph
-langgraph-checkpoint-mysql[pymysql,aiomysql]
+langgraph-checkpoint-postgres>=3,<4
+psycopg[binary,pool]>=3.2,<4
 sqlalchemy
-pymysql<1.2
 redis
 pdfplumber
 google-genai

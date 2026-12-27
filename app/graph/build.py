@@ -3,7 +3,10 @@
 from contextlib import AsyncExitStack
 from typing import Any
 
-from langgraph.checkpoint.mysql.aio import AIOMySQLSaver
+
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 from langgraph.graph import END, START, StateGraph
 
 from app.config import settings
@@ -45,7 +48,7 @@ def build_graph(checkpointer: Any):
 
 
 class GraphRuntime:
-    """Own an async MySQL checkpointer for the lifetime of a compiled graph."""
+    """Own an async PostgreSQL checkpointer for the lifetime of a compiled graph."""
 
     def __init__(self, graph: Any, resources: AsyncExitStack) -> None:
         self.graph = graph
@@ -53,14 +56,24 @@ class GraphRuntime:
 
     @classmethod
     async def create(cls) -> "GraphRuntime":
-        """Open the community MySQL checkpointer and initialize its tables."""
+        """Open the community PostgreSQL checkpointer and initialize its tables."""
 
         resources = AsyncExitStack()
         await resources.__aenter__()
         try:
-            checkpointer = await resources.enter_async_context(
-                AIOMySQLSaver.from_conn_string(settings.database_url)
+            # A serverless database drops idle connections, so test each one before use.
+            pool = await resources.enter_async_context(
+                AsyncConnectionPool(
+                    conninfo=settings.database_url.replace("+psycopg", ""),
+                    min_size=1,
+                    max_size=5,
+                    max_idle=240,
+                    check=AsyncConnectionPool.check_connection,
+                    kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
+                    open=False,
+                )
             )
+            checkpointer = AsyncPostgresSaver(pool)
             await checkpointer.setup()
             return cls(build_graph(checkpointer), resources)
         except Exception:

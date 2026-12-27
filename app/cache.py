@@ -99,9 +99,9 @@ def find_invoice_id_by_hash(
     session: Session,
     file_hash: str,
 ) -> int | None:
-    """Use Redis first, then MySQL when the cache is cold.
+    """Use Redis first, then PostgreSQL when the cache is cold.
 
-    MySQL remains authoritative on a cache miss. A database hit is repopulated into
+    PostgreSQL remains authoritative on a cache miss. A database hit is repopulated into
     Redis so a later identical upload takes the fast path.
     """
 

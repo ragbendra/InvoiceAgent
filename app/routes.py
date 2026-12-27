@@ -9,7 +9,7 @@ from typing import Any
 from pydantic import ValidationError
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile, status
 from langgraph.types import Command
-from sqlalchemy import func, select
+from sqlalchemy import func, literal_column, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
@@ -53,7 +53,7 @@ def _runtime_or_503(request: Request) -> GraphRuntime:
     if runtime is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="graph runtime is unavailable; start MySQL and Redis first",
+            detail="graph runtime is unavailable; start PostgreSQL and Redis first",
         )
     return runtime
 
@@ -183,15 +183,16 @@ async def invoice_summary(
             .group_by(Invoice.vendor_name)
         ).all()
 
+        month = func.to_char(Invoice.invoice_date, literal_column("'YYYY-MM'"))
         month_rows = session.execute(
             select(
-                func.date_format(Invoice.invoice_date, "%Y-%m").label("month"),
+                month.label("month"),
                 func.sum(Invoice.total_amount).label("total_amount"),
                 func.count(Invoice.id).label("invoice_count"),
             )
             .where(*filters)
-            .group_by(func.date_format(Invoice.invoice_date, "%Y-%m"))
-            .order_by(func.date_format(Invoice.invoice_date, "%Y-%m"))
+            .group_by(month)
+            .order_by(month)
         ).all()
 
     return {

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from redis import Redis
 from sqlalchemy import create_engine, text
 
+from app.auth import require_demo_password
 from app.config import settings
 from app.graph.build import GraphRuntime
 from app.routes import router as invoice_router
@@ -72,6 +73,8 @@ async def health_check() -> dict[str, str]:
 
     return {"status": "ok"}
 
+
+app.middleware("http")(require_demo_password)
 
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

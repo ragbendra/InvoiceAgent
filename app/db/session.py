@@ -13,6 +13,8 @@ class Base(DeclarativeBase):
 engine = create_engine(
     settings.database_url,
     pool_pre_ping=True,
+    # Required behind a connection pooler such as Neon's.
+    connect_args={"prepare_threshold": None},
 )
 
 SessionLocal = sessionmaker(

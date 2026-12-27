@@ -8,8 +8,8 @@ A FastAPI service that turns text-based invoice and receipt PDFs into structured
 - **Text and table extraction** with `pdfplumber`.
 - **Schema-constrained LLM extraction** with Gemini, validated by Pydantic, with one retry that includes the validation error.
 - **Rule-based confidence score** computed in code, not self-reported by the model.
-- **Human-in-the-loop review** using a LangGraph `interrupt()` checkpointed in MySQL, so a paused review survives a restart.
-- **Deduplication** by SHA-256 of the file, cached in Redis and enforced by a unique constraint in MySQL.
+- **Human-in-the-loop review** using a LangGraph `interrupt()` checkpointed in PostgreSQL, so a paused review survives a restart.
+- **Deduplication** by SHA-256 of the file, cached in Redis and enforced by a unique constraint in PostgreSQL.
 - **Audit data**: node runs with latency and errors, and field-level review corrections.
 - **Spend summary** of approved invoices by vendor and month.
 - **n8n workflows** for webhook intake and status callbacks.
@@ -78,7 +78,7 @@ flowchart LR
     N -->|POST /invoices| A
     A --> G[LangGraph]
     G --> L[Gemini API]
-    G --> M[(MySQL)]
+    G --> M[(PostgreSQL)]
     A --> R[(Redis)]
     A -->|status callback| N
 ```
@@ -88,7 +88,7 @@ flowchart LR
 | FastAPI | Validation, deduplication, task launch, review and reporting endpoints |
 | LangGraph | Extraction pipeline, routing, pause and resume |
 | Gemini | Interpreting document text into the schema |
-| MySQL 8 | Invoices, line items, corrections, run records, graph checkpoints |
+| PostgreSQL | Invoices, line items, corrections, run records, graph checkpoints |
 | Redis 7 | File hash to invoice ID cache (7-day TTL) |
 | n8n | Intake webhook and notification routing |
 
@@ -126,7 +126,7 @@ The score checks completeness and arithmetic. It does not verify that values are
 
 ## Tech stack
 
-Python 3.12, FastAPI, LangGraph with `langgraph-checkpoint-mysql`, `google-genai`, `pdfplumber`, SQLAlchemy 2, Alembic, PyMySQL (`<1.2`), MySQL 8, Redis 7, n8n 2.49.9, Docker Compose, pytest.
+Python 3.12, FastAPI, LangGraph with `langgraph-checkpoint-postgres`, `google-genai`, `pdfplumber`, SQLAlchemy 2, Alembic, psycopg 3, PostgreSQL, Redis 7, n8n 2.49.9, Docker Compose, pytest.
 
 ## Data model
 
@@ -163,7 +163,7 @@ eval/                accuracy script and labels
 
 ## Run with Docker
 
-Requirements: Docker with Compose, and a Gemini API key. Ports 8000, 3306, 6379 and 5678 must be free.
+Requirements: Docker with Compose, and a Gemini API key. Ports 8000, 6379 and 5678 must be free.
 
 The commands below are for PowerShell. On macOS or Linux use `cp` instead of `Copy-Item` and `curl` instead of `curl.exe`.
 
@@ -175,13 +175,12 @@ cd InvoiceAgent
 Copy-Item .env.example .env
 ```
 
-Set `GEMINI_API_KEY` and `MYSQL_ROOT_PASSWORD` in `.env`.
+Set `GEMINI_API_KEY` in `.env`. Set `APP_PORT` if port 8000 is taken.
 
-**2. Start and migrate**
+**2. Start** (migrations run automatically)
 
 ```powershell
 docker compose up --build -d
-docker compose exec app alembic upgrade head
 curl.exe http://localhost:8000/health
 ```
 
@@ -221,12 +220,13 @@ Add `-v` to also delete the database, cache and n8n data.
 |---|---|---|
 | `GEMINI_API_KEY` | none | Gemini access |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Model name |
-| `DATABASE_URL` | `mysql+pymysql://invoice:invoice@mysql:3306/invoices` | MySQL connection |
+| `DATABASE_URL` | `postgresql+psycopg://invoice:invoice@postgres:5432/invoices` | PostgreSQL connection; `postgresql://` URLs also work |
 | `REDIS_URL` | `redis://redis:6379/0` | Redis connection |
 | `VERIFY_INFRA_ON_STARTUP` | `false` | Must be `true` to process invoices. Compose sets it |
 | `N8N_CALLBACK_URL` | none | Status callback. Empty disables it. Compose sets it |
 | `N8N_VERSION` | `2.49.9` | n8n image tag |
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | see `.env.example` | MySQL container setup |
+| `DEMO_PASSWORD` | none | Requires this password (user `demo`) on everything but `/health` |
+| `APP_PORT` | `8000` | Host port under Docker Compose |
 
 ## API
 
@@ -300,7 +300,7 @@ Much of this comes from importing modules. The tests exercise the health endpoin
 
 ### Manual end-to-end check
 
-Run once with real MySQL, Redis and n8n, with the Gemini call replaced by a stub. It tests the pipeline, not extraction quality, and did not use Docker.
+Run once with real PostgreSQL and Redis, with the Gemini call replaced by a stub. It tests the pipeline, not extraction quality, and did not use Docker.
 
 | Case | Result |
 |---|---|
@@ -335,7 +335,7 @@ For a meaningful figure, add at least 20 varied real-world layouts to `eval/labe
 Per-node latency from real runs is stored in the database:
 
 ```sql
-SELECT node_name, COUNT(*) AS runs, AVG(latency_ms) AS avg_ms, AVG(succeeded) AS success_rate
+SELECT node_name, COUNT(*) AS runs, AVG(latency_ms) AS avg_ms, AVG(succeeded::int) AS success_rate
 FROM extraction_runs
 GROUP BY node_name;
 ```
@@ -354,16 +354,16 @@ All are synthetic.
 
 ## Known limitations
 
+- **A missing invoice number or date alone does not trigger review.** The score is exactly 0.85, which passes.
+- **Oversized values fail the invoice.** An amount or text too long for its column shows the raw database error.
 - **Jobs run in-process.** A restart leaves running invoices in `pending`.
 - **Failed invoices cannot be retried.** Uploading the same file returns the failed record.
 - **Summaries add amounts across currencies.**
 - **Dates** are parsed as `YYYY-MM-DD`, `MM/DD/YYYY` or `DD/MM/YYYY`. Ambiguous values are read month first, and other formats are stored empty.
-- **No authentication** on the API or webhooks, and Compose publishes the API, MySQL and Redis ports on all interfaces. Do not expose this to an untrusted network.
+- **No authentication** on the API or webhooks, and Compose publishes the API and Redis ports on all interfaces. Do not expose this to an untrusted network.
 - **Data leaves your machine.** Document text is sent to Google's Gemini API.
 - **No meaningful accuracy benchmark.** Only two synthetic documents have been evaluated.
 - **Low test coverage.** Routing, review and persistence have no automated tests.
-- **A missing invoice number or date alone does not trigger review.** The score is exactly 0.85, which passes.
-- **Oversized values fail the invoice.** An amount or text field too long for its database column shows the raw database error on the failed record screen.
 
 ## License
 

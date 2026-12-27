@@ -7,11 +7,12 @@ services:
       - .env
     environment:
       VERIFY_INFRA_ON_STARTUP: "true"
+      DATABASE_URL: postgresql+psycopg://invoice:invoice@postgres:5432/invoices
       N8N_CALLBACK_URL: http://n8n:5678/webhook/invoice-status
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8000}:8000"
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -21,32 +22,26 @@ services:
         - python
         - -c
         - >-
-          import urllib.request; urllib.request.urlopen('http://localhost:8000/health')
+          import urllib.request;
+          urllib.request.urlopen('http://localhost:8000/health')
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 10s
 
-  mysql:
-    image: mysql:8.0
+  postgres:
+    image: postgres:17
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    ports:
-      - "3306:3306"
+      POSTGRES_DB: invoices
+      POSTGRES_USER: invoice
+      POSTGRES_PASSWORD: invoice
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U invoice -d invoices"]
+      interval: 5s
       timeout: 5s
       retries: 12
-      start_period: 30s
 
   redis:
     image: redis:7
@@ -55,7 +50,7 @@ services:
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -71,5 +66,5 @@ services:
 
 volumes:
   n8n_data:
-  mysql_data:
+  postgres_data:
   redis_data:
