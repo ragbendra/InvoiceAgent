@@ -55,3 +55,19 @@ main .slip-item span { overflow-wrap: anywhere; }
   main div:has(> * > #in-tray-zone) { display: flex !important; flex-direction: column; }
   main *:has(> #in-tray-zone) { width: 100% !important; }
 }
+/* Sign-in page motion and the sign-out control. */
+.sign-out { margin-left: auto; color: #fbfcf8; border: 1px solid #ffffff44; padding: 4px 14px; border-radius: 2px; }
+#signin-sheet { animation: slide-in .5s cubic-bezier(.2,.8,.2,1) both; }
+input:focus { transition: border-color .25s; }
+#signin-spinner:not([hidden]) { display: inline-block; animation: spin .8s linear infinite; }
+@keyframes slide-in { from { opacity: 0; translate: 0 24px; } }
+@keyframes spin { to { rotate: 360deg; } }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+/* Phone layout of the sign-in page, following the mobile design. */
+@media (max-width: 600px) {
+  body:has(#signin-sheet) footer { justify-content: center; text-align: center; }
+  body:has(#signin-sheet) footer > :first-child { display: none; }
+  #signin-sheet h1 { font-size: 26px; }
+  #service-status-label { white-space: nowrap; }
+}

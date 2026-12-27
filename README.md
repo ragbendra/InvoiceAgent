@@ -2,6 +2,10 @@
 
 A FastAPI service that turns text-based invoice and receipt PDFs into structured records. Gemini reads the document, deterministic code decides whether the result can be trusted, and uncertain results pause for a human. n8n handles intake and status notifications.
 
+**Live demo:** ADD_YOUR_RENDER_URL (click **Enter demo**; the free server can take about a minute to wake)
+
+![Sign-in screen](docs/screenshots/sign-in.png)
+
 ## Features
 
 - **PDF upload API** that returns immediately (`202`) and processes in the background.
@@ -12,13 +16,15 @@ A FastAPI service that turns text-based invoice and receipt PDFs into structured
 - **Deduplication** by SHA-256 of the file, cached in Redis and enforced by a unique constraint in PostgreSQL.
 - **Audit data**: node runs with latency and errors, and field-level review corrections.
 - **Spend summary** of approved invoices by vendor and month.
+- **Web interface** for upload, review, invoice records and spending.
+- **Demo sign-in** with a signed session cookie, optional.
 - **n8n workflows** for webhook intake and status callbacks.
 
 ### Not supported
 
 - Scanned or image-only PDFs (no OCR or vision input). They end as `extraction_failed`.
 - Image files such as JPG or PNG.
-- Authentication or multi-user access.
+- User accounts, sign-up, roles or multi-user separation.
 - Editing approved invoices.
 
 ## Web interface
@@ -68,6 +74,43 @@ Refreshes itself until processing finishes.
 Approved totals by month and vendor. Click a vendor to see its invoices.
 
 ![Spending screen](docs/screenshots/spending.png)
+
+## Sign-in
+
+Set `DEMO_PASSWORD` to require a session. Leave it empty and the app is open, which is the local default.
+
+| Way in | How |
+|---|---|
+| **Enter demo** | One click, no credentials |
+| **Sign in** | Username `demo` and the value of `DEMO_PASSWORD` |
+
+Both set an HMAC-signed, `HttpOnly`, `SameSite=Lax` cookie that lasts 12 hours. Changing the password ends all sessions. There is no sign-up: the app has no user accounts.
+
+**Enter demo lets anyone with the link in.** The sign-in page is an entry screen for a public demo, not protection for real data. There is no rate limiting.
+
+## Deployment (free tiers)
+
+| Part | Service |
+|---|---|
+| App | Render web service, Docker |
+| PostgreSQL | Neon |
+| Redis | Render Key Value |
+
+1. Create a Neon project and copy its connection string.
+2. Create a Render Key Value instance and copy its internal URL.
+3. Create a Render web service from this repository, with runtime **Docker**, the same region and health check path `/health`.
+4. Set these variables:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | the Neon connection string, unchanged |
+| `REDIS_URL` | the internal Key Value URL |
+| `GEMINI_API_KEY` | a free-tier key |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+| `VERIFY_INFRA_ON_STARTUP` | `true` |
+| `DEMO_PASSWORD` | a password |
+
+The container runs the migrations on start and listens on `$PORT`. Free web services sleep when idle. n8n is not part of this deployment.
 
 ## Architecture
 
@@ -146,6 +189,7 @@ app/
   main.py            app startup and shutdown
   routes.py          HTTP endpoints
   notifications.py   n8n status callback
+  auth.py            demo sign-in and session cookie
   static/            web interface (HTML pages, app.js, motion.css)
   pdf_extractor.py   text and table extraction
   llm_client.py      Gemini call and retry
@@ -232,6 +276,8 @@ Add `-v` to also delete the database, cache and n8n data.
 
 | Method | Path | Description |
 |---|---|---|
+| `GET` | `/login` | Sign-in page |
+| `POST` | `/auth/demo`, `/auth/login`, `/auth/logout` | Start or end a session |
 | `GET` | `/health` | Liveness check (does not check dependencies) |
 | `POST` | `/invoices` | Upload a PDF as form field `file` |
 | `GET` | `/invoices` | List. Query: `status`, `vendor`, `limit` (1-100), `offset` |
@@ -239,6 +285,8 @@ Add `-v` to also delete the database, cache and n8n data.
 | `GET` | `/invoices/{id}/history` | Review corrections and pipeline runs |
 | `POST` | `/invoices/{id}/review` | Submit corrections |
 | `GET` | `/invoices/summary` | Approved totals by vendor and month. Query: `vendor` |
+
+With `DEMO_PASSWORD` set, API calls without a session return `401`.
 
 Errors: `400` not a PDF or empty correction, `404` unknown invoice, `409` not awaiting review, `422` unknown field or bad request, `503` graph runtime unavailable.
 
@@ -283,20 +331,21 @@ pip install -r requirements.txt pytest-cov
 python -m pytest --cov=app --cov-report=term
 ```
 
-**4 tests pass. Line coverage is 41%** (288 of 699 statements), measured on 25 December 2026 with Python 3.12.
+**10 tests pass. Line coverage is 46%** (356 of 770 statements), measured on 27 December 2026 with Python 3.12.
 
 | Module | Coverage |
 |---|---|
+| `auth.py` | 98% |
 | `notifications.py` | 55% |
-| `main.py` | 42% |
-| `graph/build.py` | 34% |
+| `main.py` | 48% |
+| `graph/build.py` | 37% |
 | `pdf_extractor.py` | 33% |
 | `cache.py`, `llm_client.py` | 30% |
 | `routes.py` | 23% |
 | `confidence.py` | 21% |
 | `graph/nodes.py` | 18% |
 
-Much of this comes from importing modules. The tests exercise the health endpoint, static file serving and callback failure handling only. The JavaScript has no automated tests.
+The tests cover the health endpoint, static file serving, sign-in, database URL handling and callback failures. Extraction, routing, review and persistence have no automated tests, and neither does the JavaScript.
 
 ### Manual end-to-end check
 
@@ -360,7 +409,7 @@ All are synthetic.
 - **Failed invoices cannot be retried.** Uploading the same file returns the failed record.
 - **Summaries add amounts across currencies.**
 - **Dates** are parsed as `YYYY-MM-DD`, `MM/DD/YYYY` or `DD/MM/YYYY`. Ambiguous values are read month first, and other formats are stored empty.
-- **No authentication** on the API or webhooks, and Compose publishes the API and Redis ports on all interfaces. Do not expose this to an untrusted network.
+- **Weak access control.** The demo entry is open to anyone, there is no rate limiting and n8n webhooks have no authentication. Compose publishes the app and Redis ports on all interfaces. Upload sample invoices only.
 - **Data leaves your machine.** Document text is sent to Google's Gemini API.
 - **No meaningful accuracy benchmark.** Only two synthetic documents have been evaluated.
 - **Low test coverage.** Routing, review and persistence have no automated tests.

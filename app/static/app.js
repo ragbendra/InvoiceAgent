@@ -17,6 +17,7 @@ const open = (i) => {
 
 async function api(url, options) {
   const response = await fetch(url, options).catch(() => { throw new Error("The service is unreachable."); });
+  if (response.status === 401) location.assign("/login");
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${response.status})`);
   return data;
@@ -382,3 +383,14 @@ Promise.resolve(screens[page]()).then(
     $("#desk-status-summary, #ledger-count-summary")?.remove();
   },
 );
+
+// Offer sign-out only when the server requires a session.
+fetch("/auth/status").then((r) => r.json()).then(({ enabled }) => {
+  if (!enabled) return;
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: "Sign out", className: "sign-out" });
+  button.onclick = async () => {
+    await fetch("/auth/logout", { method: "POST" });
+    location.assign("/login");
+  };
+  $(".desk-nav")?.append(button);
+});

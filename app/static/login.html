@@ -1,0 +1,257 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Extraction Agent — Sign in</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'desk': '#1F4D3F',
+        'on-desk': '#FBFCF8',
+        'desk-muted': '#D6E2DC',
+        'paper': '#FBFCF8',
+        'paper-slip': '#F1F3EA',
+        'paper-rule': '#D3D8C9',
+        'ink': '#14213D',
+        'ink-muted': '#475569',
+        'carbon': '#2747D4',
+        'on-carbon': '#FBFCF8',
+        'stamp-red': '#D7263D',
+        'stamp-green': '#166534',
+        'highlighter': '#F5D547',
+        'on-highlighter': '#14213D',
+      },
+      borderRadius: {
+        'none': '0px',
+        'xs': '2px',
+        'sm': '4px',
+        'md': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Bricolage Grotesque"', 'sans-serif'],
+        'body': ['"IBM Plex Sans"', 'sans-serif'],
+        'label': ['"IBM Plex Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.15', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '1.25', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+        'note-md': ['18px', { lineHeight: '1.3', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&amp;family=Caveat:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes sheetSlideIn {
+      0% { transform: translateY(18px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter {
+      animation: sheetSlideIn 280ms ease-out forwards;
+    }
+    @keyframes stampLand {
+      0% { transform: scale(1.24) rotate(-9deg); opacity: 0.35; }
+      70% { transform: scale(0.95) rotate(-6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    }
+    .stamp-land {
+      animation: stampLand 240ms ease-out forwards;
+    }
+  </style>
+<link rel="stylesheet" href="/static/motion.css"></head>
+<body class="ready min-h-[1024px] bg-desk text-on-desk font-body antialiased selection:bg-highlighter selection:text-ink" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] max-w-[1280px] mx-auto px-xl py-lg flex flex-col justify-between gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Minimal desk header -->
+    <header class="flex items-center justify-between border-b border-on-desk/20 pb-sm">
+      <div class="flex items-baseline gap-md">
+        <span class="font-headline text-title-lg text-on-desk tracking-tight" data-design-text-token="title-lg">Accounts office</span>
+        <span class="font-body text-body-md text-desk-muted" data-design-text-token="body-md">Visitor &amp; staff sign-in</span>
+      </div>
+
+      <!-- Quiet state preview controls + service indicator -->
+      <div class="flex items-center gap-md">
+        
+
+        <button type="button" id="service-status-indicator" title="Service status" class="inline-flex items-center gap-xs bg-paper text-ink px-sm py-xs rounded-xs border border-paper-rule shadow-[1px_2px_6px_rgba(8,22,17,0.3)] hover:border-ink/40 focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors">
+          <span id="service-status-dot" class="w-2 h-2 rounded-full bg-stamp-green shrink-0" aria-hidden="true"></span>
+          <span id="service-status-label" class="font-label text-label-md text-stamp-green" data-design-text-token="label-md">Service online</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desk stage: centered sign-in slip with decorative overlapping slips & tilted Approved stamp beside it -->
+    <section aria-label="Sign-in desk" class="flex-1 flex items-center justify-center py-md">
+      <div class="relative w-full max-w-[980px] flex items-center justify-center">
+
+        <!-- Left decorative overlapping invoice slips on the desk -->
+        <div aria-hidden="true" class="hidden lg:block absolute left-0 top-xl w-[220px] select-none pointer-events-none">
+          <!-- Back slip -->
+          <div class="bg-paper-slip text-ink p-md rounded-xs border border-paper-rule shadow-[3px_6px_14px_rgba(8,22,17,0.35)] -rotate-3 translate-y-md">
+            <div class="flex items-center justify-between border-b border-paper-rule pb-xs mb-xs">
+              <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">INV-4092</span>
+              <span class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">2,410.00</span>
+            </div>
+            <p class="font-label text-label-lg text-ink" data-design-text-token="label-lg">Alder &amp; Sons Logistics</p>
+            <p class="font-body text-label-md text-ink-muted mt-xs" data-design-text-token="label-md">Freight &amp; pallet handling</p>
+          </div>
+
+          <!-- Front slip -->
+          <div class="bg-paper text-ink p-md rounded-xs border border-paper-rule shadow-[5px_10px_20px_rgba(8,22,17,0.42)] rotate-2 -translate-y-sm translate-x-md">
+            <div class="flex items-center justify-between border-b border-paper-rule pb-xs mb-xs">
+              <span class="font-label text-label-md text-carbon" data-design-text-token="label-md">KP-8814</span>
+              <span class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">890.00</span>
+            </div>
+            <p class="font-label text-label-lg text-ink" data-design-text-token="label-lg">Kestrel Print Co.</p>
+            <p class="font-body text-label-md text-ink-muted mt-xs" data-design-text-token="label-md">Ledger forms — 20 boxes</p>
+          </div>
+        </div>
+
+        <!-- Right decorative invoice slip & tilted Approved rubber stamp -->
+        <div aria-hidden="true" class="hidden lg:flex flex-col items-end gap-lg absolute right-0 bottom-lg w-[220px] select-none pointer-events-none">
+          <!-- Tilted Approved stamp on a small slip -->
+          <div class="bg-paper text-ink p-md rounded-xs border border-paper-rule shadow-[4px_8px_18px_rgba(8,22,17,0.38)] rotate-2 w-full">
+            <div class="flex items-center justify-between border-b border-paper-rule pb-xs mb-sm">
+              <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">MO-3309</span>
+              <span class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">1,204.00</span>
+            </div>
+            <p class="font-label text-label-lg text-ink mb-md" data-design-text-token="label-lg">Meridian Office Supply</p>
+            <div class="inline-block -rotate-6 border-2 border-stamp-green text-stamp-green px-sm py-xs rounded-xs">
+              <span class="font-headline text-title-lg tracking-wide" data-design-text-token="title-lg">Approved</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTERED SIGN-IN PAPER SHEET -->
+        <article id="signin-sheet" class="sheet-enter relative z-10 w-full max-w-[480px] bg-paper text-ink shadow-[0_18px_40px_rgba(8,22,17,0.5)] rounded-b-xs">
+          <!-- Perforated top edge (SVG punch holes + tear line) -->
+          <div class="w-full overflow-hidden select-none" aria-hidden="true">
+            <svg viewBox="0 0 480 24" class="w-full h-6 block" preserveAspectRatio="none">
+              <rect width="480" height="24" fill="#FBFCF8"></rect>
+              <g fill="#1F4D3F">
+                <circle cx="20" cy="8" r="4"></circle>
+                <circle cx="52" cy="8" r="4"></circle>
+                <circle cx="84" cy="8" r="4"></circle>
+                <circle cx="116" cy="8" r="4"></circle>
+                <circle cx="148" cy="8" r="4"></circle>
+                <circle cx="180" cy="8" r="4"></circle>
+                <circle cx="212" cy="8" r="4"></circle>
+                <circle cx="244" cy="8" r="4"></circle>
+                <circle cx="276" cy="8" r="4"></circle>
+                <circle cx="308" cy="8" r="4"></circle>
+                <circle cx="340" cy="8" r="4"></circle>
+                <circle cx="372" cy="8" r="4"></circle>
+                <circle cx="404" cy="8" r="4"></circle>
+                <circle cx="436" cy="8" r="4"></circle>
+                <circle cx="464" cy="8" r="4"></circle>
+              </g>
+              <line x1="0" y1="22" x2="480" y2="22" stroke="#D3D8C9" stroke-width="1" stroke-dasharray="4 4"></line>
+            </svg>
+          </div>
+
+          <div class="px-xl pt-md pb-xl flex flex-col gap-lg relative">
+            <!-- Success ink stamp overlay (hidden until Enter demo or Sign in succeeds) -->
+            <div id="success-stamp" hidden class="stamp-land absolute top-md right-lg z-20 bg-paper border-2 border-stamp-green text-stamp-green px-md py-xs rounded-xs shadow-[2px_4px_10px_rgba(8,22,17,0.18)] select-none pointer-events-none">
+              <span id="success-stamp-text" class="font-headline text-headline-md" data-design-text-token="headline-md">Signed in</span>
+            </div>
+
+            <!-- Product name & one-line summary -->
+            <div class="border-b-2 border-ink/40 pb-md flex flex-col gap-xs">
+              <p class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Accounts desk access slip</p>
+              <h1 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">Invoice Extraction Agent</h1>
+              <p class="font-body text-body-md text-ink-muted text-pretty" data-design-text-token="body-md">Extracts invoice data and sends doubtful results to a person for review.</p>
+            </div>
+
+            <!-- Service waking up notice (shown in waking-up state) -->
+            <div id="waking-up-banner" hidden role="status" class="bg-paper-slip border border-paper-rule border-l-4 border-l-carbon px-md py-sm rounded-xs flex items-center gap-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-carbon animate-pulse shrink-0" aria-hidden="true"></span>
+              <p class="font-body text-body-md text-ink" data-design-text-token="body-md">The free server is starting. This can take about a minute.</p>
+            </div>
+
+            <!-- Primary action: Enter demo -->
+            <div class="flex flex-col gap-xs">
+              <button id="enter-demo-btn" type="button" class="w-full bg-carbon text-on-carbon font-label text-label-lg py-md px-lg rounded-xs border border-ink/20 shadow-[0_2px_0_#14213D] hover:translate-y-[1px] focus:outline-none focus:ring-2 focus:ring-highlighter transition-transform">
+                <span data-design-text-token="label-lg">Enter demo</span>
+              </button>
+              <p class="font-body text-label-md text-ink-muted text-center" data-design-text-token="label-md">Demo system. Upload sample invoices only.</p>
+            </div>
+
+            <!-- Ruled divider labelled "or sign in" -->
+            <div class="flex items-center gap-md" role="separator">
+              <div class="flex-1 border-t border-paper-rule"></div>
+              <span class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">or sign in</span>
+              <div class="flex-1 border-t border-paper-rule"></div>
+            </div>
+
+            <!-- Username & password as underlined form lines -->
+            <form id="signin-form" class="flex flex-col gap-md" novalidate>
+              <div class="flex flex-col gap-xs">
+                <label for="username-input" class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Username</label>
+                <input id="username-input" name="username" type="text" autocomplete="username" class="w-full bg-transparent border-0 border-b border-ink/35 px-0 py-xs font-body text-body-lg text-ink focus:border-carbon focus:ring-0">
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="password-input" class="font-label text-label-md text-ink-muted" data-design-text-token="label-md">Password</label>
+                <input id="password-input" name="password" type="password" autocomplete="current-password" class="w-full bg-transparent border-0 border-b border-ink/35 px-0 py-xs font-body text-body-lg text-ink focus:border-carbon focus:ring-0">
+                <!-- Wrong password red highlighter note -->
+                <div id="wrong-password-note" hidden role="alert" class="mt-xs bg-highlighter text-ink border-b-2 border-stamp-red px-sm py-xs rounded-xs flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-stamp-red shrink-0" aria-hidden="true"></span>
+                  <span class="font-note text-note-md text-ink leading-tight" data-design-text-token="note-md">Incorrect username or password. Check your slip and try again.</span>
+                </div>
+              </div>
+
+              <button id="signin-submit-btn" type="submit" class="w-full bg-paper-slip text-ink font-label text-label-lg py-sm px-md rounded-xs border border-ink/30 hover:border-ink focus:outline-none focus:ring-2 focus:ring-highlighter transition-colors flex items-center justify-center gap-sm mt-xs">
+                <span id="signin-spinner" hidden class="w-2 h-2 rounded-full bg-carbon animate-pulse shrink-0" aria-hidden="true"></span>
+                <span id="signin-btn-label" data-design-text-token="label-lg">Sign in</span>
+              </button>
+            </form>
+
+            <!-- Small link: View source on GitHub -->
+            <div class="border-t border-paper-rule pt-md flex items-center justify-between">
+              <a href="https://github.com/ragbendra/InvoiceAgent" target="_blank" rel="noopener noreferrer" class="font-label text-label-md text-carbon underline underline-offset-4 hover:text-ink focus:outline-none focus:ring-2 focus:ring-highlighter">
+                <span data-design-text-token="label-md">View source on GitHub</span>
+              </a>
+              <span class="font-body text-label-md text-ink-muted tabular-nums" data-design-text-token="label-md">Form AD-01</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="flex items-center justify-between border-t border-on-desk/15 pt-sm">
+      <span class="font-body text-label-md text-desk-muted" data-design-text-token="label-md">Text-based PDF extraction &amp; human audit desk</span>
+      <span class="font-body text-label-md text-desk-muted" data-design-text-token="label-md">Authorized personnel &amp; demo visitors</span>
+    </footer>
+  </main>
+
+  
+
+
+<script type="module" src="/static/login.js"></script></body></html>
