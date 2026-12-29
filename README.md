@@ -2,7 +2,7 @@
 
 A FastAPI service that turns text-based invoice and receipt PDFs into structured records. Gemini reads the document, deterministic code decides whether the result can be trusted, and uncertain results pause for a human. n8n handles intake and status notifications.
 
-**Live demo:** [ADD_YOUR_RENDER_URL](https://invoiceagent-dc8d.onrender.com) (click **Enter demo**; the free server can take about a minute to wake)
+**Live demo:** [InvoiceAgentLive](https://invoiceagent-dc8d.onrender.com) (click **Enter demo**; the free server can take about a minute to wake)
 
 ![Sign-in screen](docs/screenshots/sign-in.png)
 
